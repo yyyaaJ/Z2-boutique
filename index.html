@@ -1126,8 +1126,24 @@ let firebaseApp = null;
 let bookings = {}; // id -> booking obj
 let holidays = {}; // 'YYYY-MM-DD' -> name
 let members = {};        // phone (normalize แล้ว) -> {phone, name, ledger, createdAt, updatedAt}
-let appliedDiscount = 0; // ส่วนลดที่ใช้ในฟอร์มปัจจุบัน (0 หรือ 690)
+let appliedDiscount = 0;        // ส่วนลดที่ใช้ในฟอร์มปัจจุบัน (0 / 500 / 1100 / 1600)
+let editingDiscount = 0;
 let appliedRedeemPoints = 0;
+let redeemPhone = null;         // เบอร์ที่กดแลกไว้ (กันส่วนลดไปติดเบอร์อื่น)
+let pendingPostpone = false;    // กด "เลื่อนวันพัก" แล้ว แต่ยังไม่กดบันทึก
+
+function resetRedeem() {        // รีเซ็ตเงียบ ๆ ไม่คำนวณใหม่
+  appliedDiscount = 0;
+  
+  redeemPhone = null;
+}
+function clearRedeem() {        // รีเซ็ต + คำนวณใหม่ (ใช้ตอนผู้ใช้แก้ข้อมูลที่กระทบราคา)
+  if (!appliedDiscount && !appliedRedeemPoints) return;
+  resetRedeem();
+  calcTotal();
+  checkMemberStatus();
+  showToast('ℹ️ ยกเลิกส่วนลดแล้ว กรุณากดแลกใหม่');
+}
 let currentYear, currentMonth;
 let editingId = null;
 let selectedColor = BOOKING_COLORS[0];
@@ -1325,6 +1341,11 @@ window.deleteHoliday = function(date) {
 // MEMBERS (ระบบสมาชิกสะสมแต้ม)
 // ──────────────────────────────────────────────
 const POINT_BASE = 690;                          // ทุกกี่บาท (เฉพาะค่าห้อง) = 1 แต้ม
+const EARN_AFTER_DISCOUNT = true;   // true = คิดแต้มจากยอดหลังหักส่วนลดแลกแต้ม, false = คิดจากค่าห้องเต็ม
+function calcEarn(roomTotal, discount) {
+  const base = (Number(roomTotal) || 0) - (EARN_AFTER_DISCOUNT ? (Number(discount) || 0) : 0);
+  return Math.max(0, Math.floor(base / POINT_BASE));
+}
 const MATURE_MS = 24 * 60 * 60 * 1000;
 const EXPIRE_MS = 2 * 365 * 24 * 60 * 60 * 1000;
 
@@ -1360,25 +1381,49 @@ function subscribeAdminStatus(uid) {
 
 // คำนวณแต้มที่ใช้แลกได้จริง ณ ตอนนี้ + แต้มที่ยังรอครบ 1 วันหลัง check-out (จาก ledger)
 function getMemberPoints(phoneRaw) {
-  const phone = normalizePhone(phoneRaw);
-  const m = members[phone];
+  const m = members[normalizePhone(phoneRaw)];
   if (!m || !m.ledger) return { usable: 0, pending: 0 };
   const now = Date.now();
-  let earned = 0, redeemed = 0, pending = 0;
-  Object.values(m.ledger).forEach(e => {
+  const lots = [];   // ก้อนแต้มที่ได้รับ
+  const uses = [];   // รายการที่ตัดแต้มออก
+  const entries = Object.entries(m.ledger);
+
+  entries.forEach(([key, e]) => {
+    const pts = Number(e.points) || 0;
     if (e.type === 'earn') {
-      const base = e.earnAt != null ? e.earnAt : e.createdAt; // นับจากวัน check-out
-      const age = now - base;
-      if (age < MATURE_MS) pending += e.points;                // ยังไม่ครบ 1 วันหลัง check-out
-      else if (age < EXPIRE_MS) earned += e.points;             // ใช้ได้ (ยังไม่หมดอายุ)
-      // เกิน 2 ปี = หมดอายุ ไม่นับ
-    } else if (e.type === 'redeem' || e.type === 'void') {
-      redeemed += e.points;
-    } else if (e.type === 'adjust') {
-      earned += e.points; // พนักงานปรับด้วยมือ ใช้ได้ทันที ไม่ติดรอ/ไม่หมดอายุ (ใส่ค่าติดลบได้เพื่อหักแต้ม)
+      const base = e.earnAt != null ? e.earnAt : e.createdAt;
+      lots.push({ key, base, created: e.createdAt, left: pts, matureAt: base + MATURE_MS, expireAt: base + EXPIRE_MS });
+    } else if (e.type === 'adjust' && pts > 0) {
+      lots.push({ key, base: e.createdAt, created: e.createdAt, left: pts, matureAt: e.createdAt, expireAt: Infinity });
+    } else if (e.type === 'adjust' && pts < 0) {
+      uses.push({ at: e.createdAt, pts: -pts });
+    } else if (e.type === 'redeem') {
+      uses.push({ at: e.createdAt, pts });
     }
   });
-  return { usable: Math.max(0, earned - redeemed), pending };
+
+  entries.forEach(([key, e]) => {
+    if (e.type !== 'void') return;
+    const pts = Number(e.points) || 0;
+    let lot = e.voidsEarn ? lots.find(l => l.key === e.voidsEarn) : null;
+    if (!lot && e.earnAt != null) lot = lots.find(l => l.base === e.earnAt && l.left >= pts);  // void รุ่นก่อน
+    if (lot) lot.left = Math.max(0, lot.left - pts);
+    else uses.push({ at: e.createdAt, pts });                                                   // void เก่ามาก
+  });
+
+  uses.sort((a, b) => a.at - b.at).forEach(u => {
+    let need = u.pts;
+    lots.filter(l => l.left > 0 && l.created <= u.at && l.expireAt > u.at)
+        .sort((a, b) => a.expireAt - b.expireAt)
+        .forEach(l => { const t = Math.min(l.left, need); l.left -= t; need -= t; });
+  });
+
+  let usable = 0, pending = 0;
+  lots.forEach(l => {
+    if (now < l.matureAt) pending += l.left;
+    else if (now < l.expireAt) usable += l.left;
+  });
+  return { usable, pending };
 }
 
 window.openMemberModal = function() {
@@ -1403,12 +1448,21 @@ function renderMemberList() {
       <div class="holiday-item">
         <span><span class="hi-date">${escapeHtml(m.phone)}</span> ${escapeHtml(m.name||'')} — ${m._pts.usable} แต้ม${m._pts.pending ? ` (+${m._pts.pending} รอครบ 1 วัน)` : ''}</span>
         <span style="display:flex;gap:10px">
-          ${isAdmin ? `<button type="button" onclick="adjustMemberPoints('${m.phone}')" style="background:none;border:none;color:var(--gold);cursor:pointer;font-size:13px;text-decoration:underline">แก้แต้ม</button>` : ''}
-          <button type="button" onclick="startEditMember('${m.phone}')" style="background:none;border:none;color:var(--accent);cursor:pointer;font-size:13px;text-decoration:underline">แก้ไข</button>
-          ${isAdmin ? `<button type="button" onclick="deleteMember('${m.phone}')" style="background:none;border:none;color:#e5484d;cursor:pointer;font-size:13px;text-decoration:underline">ลบสมาชิก</button>` : ''}
+          ${isAdmin ? `<button type="button" data-act="adjust" data-phone="${escapeHtml(m.phone)}" style="background:none;border:none;color:var(--gold);cursor:pointer;font-size:13px;text-decoration:underline">แก้แต้ม</button>` : ''}
+          <button type="button" data-act="edit" data-phone="${escapeHtml(m.phone)}" style="background:none;border:none;color:var(--accent);cursor:pointer;font-size:13px;text-decoration:underline">แก้ไข</button>
+          ${isAdmin ? `<button type="button" data-act="delete" data-phone="${escapeHtml(m.phone)}" style="background:none;border:none;color:#e5484d;cursor:pointer;font-size:13px;text-decoration:underline">ลบสมาชิก</button>` : ''}
         </span>
       </div>`).join('');
 }
+
+document.getElementById('memberList').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const phone = btn.dataset.phone;
+  if (btn.dataset.act === 'adjust') adjustMemberPoints(phone);
+  else if (btn.dataset.act === 'edit') startEditMember(phone);
+  else if (btn.dataset.act === 'delete') deleteMember(phone);
+});
 
 // ปรับแต้มด้วยมือ (บวกหรือลบก็ได้) — มีผลทันที ไม่ติดเงื่อนไข 1 วัน/2 ปี
 window.adjustMemberPoints = function(phone) {
@@ -1490,6 +1544,11 @@ function checkMemberStatus() {
   const mode = document.getElementById('f_price').value;
   const m = members[phone];
 
+  if (appliedDiscount && redeemPhone !== phone) {
+    resetRedeem();
+    calcTotal();
+  }
+
   if (!phone || !m) {
     row.style.display = 'none';
     if (appliedDiscount) { appliedDiscount = 0; appliedRedeemPoints = 0; calcTotal(); }
@@ -1531,34 +1590,106 @@ window.redeemPoints = function() {
 
   appliedDiscount = tier.value;
   appliedRedeemPoints = tier.points;
+  redeemPhone = phone;
   calcTotal();
   checkMemberStatus();
   showToast(`🎁 ใช้ส่วนลด ${tier.value.toLocaleString()} บ. แล้ว (หัก ${tier.points} แต้มตอนกดบันทึก)`);
 };
 
 // หักแต้ม+บันทึกแต้มใหม่ลง ledger — เรียกหลังบันทึกการจอง "ใหม่" สำเร็จเท่านั้น
-function awardPoints(phoneRaw, isAgoda, roomTotal, discount, redeemPointsUsed, checkoutISO) {
-  if (isAgoda) return;
+function buildPointUpdates(phoneRaw, isAgoda, roomTotal, discount, redeemPointsUsed, checkoutISO, bookingId) {
+  const updates = {};
+  if (isAgoda) return updates;
   const phone = normalizePhone(phoneRaw);
   const m = members[phone];
-  if (!m) return;
+  if (!m) return updates;
 
-  const earned = Math.floor(roomTotal / POINT_BASE);
-  const updates = {};
+  const earned = calcEarn(roomTotal, discount);
   const now = Date.now();
   const earnAt = isoToDate(checkoutISO).getTime();
 
   if (earned > 0) {
     const id = push(ref(db, 'members/' + phone + '/ledger')).key;
-    updates['members/' + phone + '/ledger/' + id] = { type: 'earn', points: earned, earnAt, createdAt: now, roomTotal };
+    updates['members/' + phone + '/ledger/' + id] = { type: 'earn', points: earned, earnAt, createdAt: now, roomTotal, bookingId };
   }
   if (discount > 0 && redeemPointsUsed > 0) {
     const id2 = push(ref(db, 'members/' + phone + '/ledger')).key;
-    updates['members/' + phone + '/ledger/' + id2] = { type: 'redeem', points: redeemPointsUsed, createdAt: now, value: discount };
+    updates['members/' + phone + '/ledger/' + id2] = { type: 'redeem', points: redeemPointsUsed, createdAt: now, value: discount, bookingId };
   }
-  if (Object.keys(updates).length === 0) return;
-  updates['members/' + phone + '/updatedAt'] = now;
-  update(ref(db), updates).catch(e => showToast('❌ อัพเดตแต้มไม่สำเร็จ: ' + e.message));
+  if (Object.keys(updates).length) updates['members/' + phone + '/updatedAt'] = now;
+  return updates;
+}
+
+// สร้าง updates สำหรับ void แต้ม earn (และคืนแต้ม redeem ถ้า refundRedeem=true) ของ booking หนึ่งใบ
+// ตรวจก่อนว่าเคย void/คืนไปแล้วหรือยัง จึงเรียกซ้ำได้โดยไม่หักซ้ำ
+function buildVoidUpdates(bookingId, phoneRaw, reason, refundRedeem) {
+  const updates = {};
+  const phone = normalizePhone(phoneRaw);
+  const m = members[phone];
+  if (!m || !m.ledger) return updates;
+
+  const entries = Object.entries(m.ledger).filter(([, e]) => e.bookingId === bookingId);
+  const voidedKeys   = new Set(entries.filter(([, e]) => e.type === 'void' && e.voidsEarn).map(([, e]) => e.voidsEarn));
+  const legacyVoids  = entries.filter(([, e]) => e.type === 'void' && !e.voidsEarn).map(([, e]) => e.createdAt);
+  const refundedKeys = new Set(entries.filter(([, e]) => e.type === 'adjust' && e.refundsRedeem).map(([, e]) => e.refundsRedeem));
+  const legacyRefund = entries.some(([, e]) => e.type === 'adjust' && e.refund === true && !e.refundsRedeem);
+  const now = Date.now();
+  let touched = false;
+
+  entries.forEach(([key, e]) => {
+    if (e.type === 'earn' && !voidedKeys.has(key) && !legacyVoids.some(t => t >= e.createdAt)) {
+      const vid = push(ref(db, 'members/' + phone + '/ledger')).key;
+      updates['members/' + phone + '/ledger/' + vid] = {
+        type: 'void', points: e.points, earnAt: e.earnAt ?? e.createdAt,
+        voidsEarn: key, createdAt: now, bookingId, reason
+      };
+      touched = true;
+    }
+    if (refundRedeem && e.type === 'redeem' && !refundedKeys.has(key) && !legacyRefund) {
+      const vid = push(ref(db, 'members/' + phone + '/ledger')).key;
+      updates['members/' + phone + '/ledger/' + vid] = {
+        type: 'adjust', points: e.points, refund: true, refundsRedeem: key,
+        createdAt: now, bookingId, reason: 'คืนแต้มที่ใช้แลก (' + reason + ')'
+      };
+      touched = true;
+    }
+  });
+  if (touched) updates['members/' + phone + '/updatedAt'] = now;
+  return updates;
+}
+
+// เมื่อแก้ booking: ถ้าเบอร์/ค่าห้อง/วัน check-out/สถานะ Agoda เปลี่ยน → void earn เดิม แล้ว earn ใหม่ตามค่าปัจจุบัน
+function buildResyncUpdates(bookingId, oldB, newB, discount) {
+  if (oldB.noPoints) return {};
+  const oldPhone = normalizePhone(oldB.phone);
+  const newPhone = normalizePhone(newB.phone);
+  const oldAg = isAgodaBooking(oldB), newAg = isAgodaBooking(newB);
+
+  const unchanged = oldPhone === newPhone
+    && (Number(oldB.roomTotal) || 0) === (Number(newB.roomTotal) || 0)
+    && oldB.checkout === newB.checkout
+    && oldAg === newAg;
+  if (unchanged) return {};
+
+  // การจองเก่าที่ ledger ไม่มี bookingId → ไม่แตะ (กันแต้มซ้ำซ้อน และตรงกับกฎ "ไม่นับย้อนหลัง")
+  const oldLedger = (members[oldPhone] && members[oldPhone].ledger) || {};
+  if (!Object.values(oldLedger).some(e => e.bookingId === bookingId)) return {};
+
+  const updates = buildVoidUpdates(bookingId, oldB.phone, 'แก้ไขการจอง', newAg && !oldAg);
+
+  if (!newAg && members[newPhone]) {
+    const earned = calcEarn(newB.roomTotal, discount);
+    if (earned > 0) {
+      const id = push(ref(db, 'members/' + newPhone + '/ledger')).key;
+      const now = Date.now();
+      updates['members/' + newPhone + '/ledger/' + id] = {
+        type: 'earn', points: earned, earnAt: isoToDate(newB.checkout).getTime(),
+        createdAt: now, roomTotal: newB.roomTotal, bookingId
+      };
+      updates['members/' + newPhone + '/updatedAt'] = now;
+    }
+  }
+  return updates;
 }
 
 // สคริปต์แปลงข้อมูลราคาเก่า (รันครั้งเดียว) — เรียกผ่าน Console ของเบราว์เซอร์
@@ -1696,7 +1827,8 @@ function renderCalendar() {
   });
 
   body.innerHTML = bodyHtml;
-  document.getElementById('monthLabel').textContent = `${MONTH_TH[currentMonth]} ${currentYear + 543}`;
+  document.getElementById('monthLabel').textContent =
+  `${String(currentMonth + 1).padStart(2, '0')}/${currentYear + 543}`;
 }
 
 // ──────────────────────────────────────────────
@@ -1800,8 +1932,9 @@ window.openEditModal = function(e, id) {
   document.getElementById('f_flat').value = priceMode === 'flat' ? (b.roomTotal || '') : '';
   const b2 = bookings[id];
   document.getElementById('btnPostpone').style.display = (b2 && !b2.isAgoda) ? 'inline-block' : 'none';
-  appliedDiscount = 0;   // แก้ไขการจองเดิม ไม่ให้แลกแต้มซ้ำ
-  appliedRedeemPoints = 0;
+  resetRedeem(); // แก้ไขการจองเดิม ไม่ให้แลกแต้มซ้ำ
+  editingDiscount = Number(b.discount) || 0;
+  pendingPostpone = false;
   checkMemberStatus();
   calcTotal();
 
@@ -1817,48 +1950,20 @@ window.openEditModal = function(e, id) {
 };
 
 window.postponeBooking = function() {
-  if (!editingId || !db) return;
-  const b = bookings[editingId];
-  if (!b) return;
+  if (!editingId || !db || !bookings[editingId]) return;
+  if (!confirm('เลื่อนวันพักนี้จะไม่นับแต้มสะสมสำหรับการเข้าพักครั้งนี้\n(แต้มที่เคยได้จากการจองนี้ ถ้ามี จะถูกหักคืน)\n\nระบบจะดำเนินการตอนกด "บันทึก" เท่านั้น ดำเนินการต่อ?')) return;
 
-  if (!confirm('เลื่อนวันพักนี้จะไม่นับแต้มสะสมสำหรับการเข้าพักครั้งนี้\n(แต้มที่เคยได้จากการจองนี้ ถ้ามี จะถูกหักคืน)\n\nดำเนินการต่อ?')) return;
-
-  const phone = normalizePhone(b.phone);
-  const updates = {};
-  const now = Date.now();
-  
-  // หักแต้มคืนถ้าเคยให้ไปแล้ว
-  if (b.pointsAwarded && phone && members[phone]) {
-    const earnedForThisBooking = Math.floor((Number(b.roomTotal) || 0) / POINT_BASE);
-    if (earnedForThisBooking > 0) {
-      const vId = push(ref(db, 'members/' + phone + '/ledger')).key;
-      updates['members/' + phone + '/ledger/' + vId] = {
-        type: 'void', points: earnedForThisBooking, createdAt: now,
-        reason: 'ยกเลิกแต้มจากการเลื่อนวันพัก', bookingId: editingId
-      };
-      updates['members/' + phone + '/updatedAt'] = now;
-    }
-  }
-
-  updates['bookings/' + editingId + '/noPoints'] = true;
-  updates['bookings/' + editingId + '/pointsAwarded'] = false;
-  updates['bookings/' + editingId + '/postponedAt'] = now;
-
-  update(ref(db), updates)
-    .then(() => {
-      if (bookings[editingId]) {
-        bookings[editingId].noPoints = true;
-        bookings[editingId].pointsAwarded = false;
-      }
-      document.getElementById('f_checkin').style.borderColor = 'var(--orange)';
-      document.getElementById('f_checkout').style.borderColor = 'var(--orange)';
-      showToast('📅 ทำเครื่องหมายเลื่อนวันพักแล้ว — แก้ไขวัน Check-in/out แล้วกดบันทึกได้เลย');
-    })
-    .catch(e => showToast('❌ ' + e.message));
+  pendingPostpone = true;
+  document.getElementById('f_checkin').style.borderColor = 'var(--orange)';
+  document.getElementById('f_checkout').style.borderColor = 'var(--orange)';
+  showToast('📅 ทำเครื่องหมายแล้ว — แก้วัน Check-in/out แล้วกด 💾 บันทึกเพื่อยืนยัน (ถ้ากดยกเลิก จะไม่มีอะไรเปลี่ยน)');
 };
 
 window.closeModal = function() {
   document.getElementById('modalOverlay').classList.remove('show');
+  resetRedeem();
+  editingDiscount = 0;
+  pendingPostpone = false;
 };
 
 function populateRoomSelect(selectedRoom) {
@@ -1871,7 +1976,21 @@ function populateRoomSelect(selectedRoom) {
     if (r.num === selectedRoom) opt.selected = true;
     sel.appendChild(opt);
   });
-  sel.onchange = updateRoomType;
+  priceSelect.onchange = () => {
+    clearRedeem();                       // เปลี่ยนโหมดราคา → ต้องแลกใหม่
+    if (priceSelect.value === 'agoda') {
+      selectedColor = AGODA_COLOR;
+    } else if (selectedColor === AGODA_COLOR) {
+      selectedColor = BOOKING_COLORS[0];
+    }
+    renderColorSwatches();
+    calcTotal();
+    checkMemberStatus();
+  };
+  document.getElementById('f_checkin').onchange  = () => { clearRedeem(); calcTotal(); };
+  document.getElementById('f_checkout').onchange = () => { clearRedeem(); calcTotal(); };
+  document.getElementById('f_extrabed').onchange = calcTotal;
+  document.getElementById('f_flat').oninput      = () => { clearRedeem(); calcTotal(); };
 }
 
 function updateRoomType() {
@@ -1926,6 +2045,7 @@ function calcStay(type, checkinISO, checkoutISO) {
 }
 
 function calcTotal() {
+  const disc = editingId ? editingDiscount : appliedDiscount;
   const mode = document.getElementById('f_price').value;   // 'auto' | 'flat' | 'agoda'
   document.getElementById('flatRow').style.display = (mode === 'flat') ? '' : 'none';
 
@@ -1948,17 +2068,17 @@ function calcTotal() {
 
   if (mode === 'flat') {
     const flat = parseFloat(document.getElementById('f_flat').value) || 0;
-    let total = flat + extrabedTotal - appliedDiscount;
+    let total = flat + extrabedTotal - disc;
     if (total < 0) total = 0;
     let txt = `${total.toLocaleString()} = เหมาจ่าย ${flat.toLocaleString()}`;
     if (extrabedTotal) txt += ` + ที่นอน ${extrabedTotal.toLocaleString()}`;
-    if (appliedDiscount) txt += ` - ส่วนลดสมาชิก ${appliedDiscount.toLocaleString()}`;
+    if (appliedDiscount) txt += ` - ส่วนลดสมาชิก ${disc.toLocaleString()}`;
     document.getElementById('f_total').value = txt;
     return;
   }
 
   const s = calcStay(type, checkin, checkout);
-  let total = s.roomTotal + extrabedTotal - appliedDiscount;
+  let total = s.roomTotal + extrabedTotal - disc;
   if (total < 0) total = 0;
   const parts = [];
   if (s.weekdayNights) parts.push(`${s.weekdayNights} คืนธรรมดา×${s.weekdayRate.toLocaleString()}`);
@@ -1966,7 +2086,7 @@ function calcTotal() {
   let txt = `${total.toLocaleString()} = ค่าห้อง ${s.roomTotal.toLocaleString()}`;
   if (parts.length)    txt += ` (${parts.join(' + ')})`;
   if (extrabedTotal)   txt += ` + ที่นอน ${extrabedTotal.toLocaleString()}`;
-  if (appliedDiscount) txt += ` - ส่วนลดสมาชิก ${appliedDiscount.toLocaleString()}`;
+  if (appliedDiscount) txt += ` - ส่วนลดสมาชิก ${disc.toLocaleString()}`;
   document.getElementById('f_total').value = txt;
 }
 
@@ -1987,10 +2107,12 @@ function renderColorSwatches() {
       renderColorSwatches();
       const priceSelect = document.getElementById('f_price');
       if (c === AGODA_COLOR && priceSelect.value !== 'agoda') {
+        clearRedeem();
         priceSelect.value = 'agoda';
         calcTotal();
         checkMemberStatus();
       } else if (c !== AGODA_COLOR && priceSelect.value === 'agoda') {
+        clearRedeem();
         priceSelect.value = 'auto';
         calcTotal();
         checkMemberStatus();
@@ -2054,6 +2176,21 @@ window.saveBooking = function() {
     return;
   }
 
+    // เกราะชั้นสุดท้ายของส่วนลด
+  if (isAgoda) resetRedeem();
+  if (!editingId && appliedDiscount > 0) {
+    const mem = members[normalizePhone(phone)];
+    const okPhone = redeemPhone === normalizePhone(phone);
+    const okPoints = mem && getMemberPoints(phone).usable >= appliedRedeemPoints;
+    if (!okPhone || !okPoints) {
+      resetRedeem();
+      calcTotal();
+      checkMemberStatus();
+      showToast('⚠️ แต้มหรือเบอร์เปลี่ยนไป ยกเลิกส่วนลดแล้ว กรุณากดแลกใหม่');
+      return;
+    }
+  }
+
   const data = { room, checkin, checkout, name, phone, guests,
     price, roomTotal, peakNights, weekdayNights, nights, priceMode: mode,
     extrabed, totalPrice, isAgoda, note, discount: appliedDiscount,
@@ -2063,7 +2200,7 @@ window.saveBooking = function() {
 
   if (!editingId) {
     const memberExists = !isAgoda && !!members[normalizePhone(phone)];
-    const earnedPreview = memberExists ? Math.floor(roomTotal / POINT_BASE) : 0;
+    const earnedPreview = memberExists ? calcEarn(roomTotal, appliedDiscount) : 0;
     data.pointsAwarded = earnedPreview > 0;
   }
 
@@ -2071,17 +2208,45 @@ window.saveBooking = function() {
   syncDot.className = 'sync-dot syncing';
 
   if (editingId) {
-    set(ref(db, 'bookings/' + editingId), data)
+    const old = bookings[editingId] || {};
+    const updates = {};
+    if (old.postponedAt) data.postponedAt = old.postponedAt;
+    if (old.createdAt)   data.createdAt   = old.createdAt;
+
+    // แก้ไขไม่แลกแต้มใหม่ → คงส่วนลดเดิมของ booking นี้ไว้
+    const keptDiscount = isAgoda ? 0 : (Number(old.discount) || 0);
+    data.discount   = keptDiscount;
+    data.totalPrice = isAgoda ? 0 : Math.max(0, roomTotal + extrabed * nights - keptDiscount);
+
+    if (pendingPostpone) {
+      data.noPoints = true;
+      data.pointsAwarded = false;
+      data.postponedAt = Date.now();
+      Object.assign(updates, buildVoidUpdates(editingId, old.phone, 'ยกเลิกแต้มจากการเลื่อนวันพัก', false));
+    } else {
+      const sync = buildResyncUpdates(editingId, old, data, keptDiscount);
+      Object.assign(updates, sync);
+      if (Object.keys(sync).length) {
+        data.pointsAwarded = Object.values(sync).some(v => v && v.type === 'earn');
+      }
+    }
+    updates['bookings/' + editingId] = data;
+
+    update(ref(db), updates)
       .then(() => { showToast('✅ อัพเดตการจองแล้ว'); closeModal(); })
       .catch(e => showToast('❌ ' + e.message));
   } else {
     data.createdAt = Date.now();
-    push(ref(db, 'bookings'), data)
+    const newId = push(ref(db, 'bookings')).key;          // สร้าง updates ของ ledger (earn/redeem) เพื่อรวมไปเขียนพร้อม booking — ไม่เขียน DB เอง
+    const updates = {};
+    updates['bookings/' + newId] = data;
+    Object.assign(updates, buildPointUpdates(
+      phone, isAgoda, roomTotal, appliedDiscount, appliedRedeemPoints, checkout, newId
+    ));                                                    // รวม ledger เข้า updates เดียวกัน
+
+    update(ref(db), updates)                               // เขียนทีเดียว สำเร็จทั้งหมดหรือล้มทั้งหมด
       .then(() => {
-        showToast('✅ บันทึกการจองแล้ว');
-        awardPoints(phone, isAgoda, roomTotal, appliedDiscount, appliedRedeemPoints, checkout);
-        appliedDiscount = 0;
-        appliedRedeemPoints = 0;
+        showToast('✅ บันทึกการจองแล้ว');                    // closeModal รีเซ็ตส่วนลดให้แล้ว
         closeModal();
       })
       .catch(e => showToast('❌ ' + e.message));
@@ -2091,7 +2256,15 @@ window.saveBooking = function() {
 window.deleteBooking = function() {
   if (!editingId || !db) return;
   if (!confirm('ยืนยันลบการจองนี้?')) return;
-  remove(ref(db, 'bookings/' + editingId))
+
+  const bookingId = editingId;
+  const b = bookings[bookingId];
+  if (!b) return;
+
+  const updates = buildVoidUpdates(bookingId, b.phone, 'ลบการจอง', true);
+  updates['bookings/' + bookingId] = null;
+
+  update(ref(db), updates)
     .then(() => { showToast('🗑 ลบการจองแล้ว'); closeModal(); })
     .catch(e => showToast('❌ ' + e.message));
 };
@@ -2229,8 +2402,8 @@ window.exportExcel = function() {
     const extrabedTotal = (Number(b.extrabed) || 0) * nights;
     const roomTotal = Number(b.roomTotal) || s.roomTotal;
     const total  = Number(b.totalPrice) || (roomTotal + extrabedTotal);
-    const vat    = +( roomTotal * 0.07 ).toFixed(2);   // คิด VAT จากค่าห้องอย่างเดียว ไม่รวมที่นอนเสริม
-    const grand  = +( total + vat ).toFixed(2);
+    const vat    = +( roomTotal - ( roomTotal * 100 / 107 ) ).toFixed(2);   // คิด VAT จากค่าห้องอย่างเดียว ไม่รวมที่นอนเสริม
+    const grand  = +( roomTotal - vat ).toFixed(2);
     const depoM  = b.depositMethod === 'cash' ? 'เงินสด'
                  : b.depositMethod === 'transfer' ? 'โอน' : '';
     return {
@@ -2247,7 +2420,7 @@ window.exportExcel = function() {
       'ที่นอนเสริม'  : ag ? '' : extrabedTotal,
       'ราคารวม'      : ag ? 'Agoda' : total,
       'VAT 7%'       : ag ? '' : vat,
-      'ราคารวม+VAT'  : ag ? 'Agoda' : grand,
+      'ราคาห้อง'  : ag ? 'Agoda' : grand,
       'ประกัน'       : b.deposit ? Number(b.deposit) : '',
       'วิธีชำระประกัน': depoM,
     };
