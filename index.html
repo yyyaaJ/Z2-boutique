@@ -1976,25 +1976,11 @@ function populateRoomSelect(selectedRoom) {
     if (r.num === selectedRoom) opt.selected = true;
     sel.appendChild(opt);
   });
-  priceSelect.onchange = () => {
-    clearRedeem();                       // เปลี่ยนโหมดราคา → ต้องแลกใหม่
-    if (priceSelect.value === 'agoda') {
-      selectedColor = AGODA_COLOR;
-    } else if (selectedColor === AGODA_COLOR) {
-      selectedColor = BOOKING_COLORS[0];
-    }
-    renderColorSwatches();
-    calcTotal();
-    checkMemberStatus();
-  };
-  document.getElementById('f_checkin').onchange  = () => { clearRedeem(); calcTotal(); };
-  document.getElementById('f_checkout').onchange = () => { clearRedeem(); calcTotal(); };
-  document.getElementById('f_extrabed').onchange = calcTotal;
-  document.getElementById('f_flat').oninput      = () => { clearRedeem(); calcTotal(); };
 }
 
 function updateRoomType() {
   const sel = document.getElementById('f_room');
+  sel.onchange = updateRoomType;
   const rm = ROOM_MAP[sel.value];
   document.getElementById('f_type').value = rm ? rm.type : '';
 
@@ -2007,6 +1993,7 @@ function updateRoomType() {
   priceSelect.value = prevMode;
 
   priceSelect.onchange = () => {
+    clearRedeem();                       // ← เพิ่ม
     if (priceSelect.value === 'agoda') {
       selectedColor = AGODA_COLOR;
     } else if (selectedColor === AGODA_COLOR) {
@@ -2016,10 +2003,10 @@ function updateRoomType() {
     calcTotal();
     checkMemberStatus();
   };
-  document.getElementById('f_checkin').onchange = calcTotal;
-  document.getElementById('f_checkout').onchange = calcTotal;
+  document.getElementById('f_checkin').onchange  = () => { clearRedeem(); calcTotal(); };   // ← แก้
+  document.getElementById('f_checkout').onchange = () => { clearRedeem(); calcTotal(); };   // ← แก้
   document.getElementById('f_extrabed').onchange = calcTotal;
-  document.getElementById('f_flat').oninput = calcTotal;
+  document.getElementById('f_flat').oninput      = () => { clearRedeem(); calcTotal(); };   // ← แก้
   calcTotal();
 }
 
