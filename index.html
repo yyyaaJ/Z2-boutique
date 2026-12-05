@@ -1326,7 +1326,8 @@ function clip(s, n) {
 const I18N_SKIP = 'script,style,.booking-bar,.si-name,.si-detail,.hi-date';
 function translateTree(root) {
   if (LANG !== 'my' || !root) return;
-  // text node: แปลเฉพาะ node นี้ ไม่สแกนทั้ง subtree ของพ่อ
+
+  // text node เดี่ยว: แปลเฉพาะตัวมันเอง
   if (root.nodeType === 3) {
     const v = root.nodeValue;
     if (!v || !v.trim() || root.__th !== undefined) return;
@@ -1336,8 +1337,11 @@ function translateTree(root) {
     if (my) { root.__th = v; root.nodeValue = my; }
     return;
   }
-  if (!base) return;
-  const w = document.createTreeWalker(base, NodeFilter.SHOW_TEXT);
+  if (root.nodeType !== 1) return;
+  if (root.closest && root.closest(I18N_SKIP)) return;
+
+  // element: สแกนทุก text node ข้างใน
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = []; let n;
   while ((n = w.nextNode())) nodes.push(n);
   nodes.forEach(node => {
@@ -1349,7 +1353,9 @@ function translateTree(root) {
     node.__th = node.nodeValue;
     node.nodeValue = my;
   });
-  const els = [base, ...base.querySelectorAll('[placeholder],[title]')];
+
+  // placeholder / title
+  const els = [root, ...root.querySelectorAll('[placeholder],[title]')];
   els.forEach(el => ['placeholder', 'title'].forEach(a => {
     if (!el.hasAttribute || !el.hasAttribute(a)) return;
     const k = '__th_' + a;
