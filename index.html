@@ -668,6 +668,18 @@
     .month-label { font-size: 12px; min-width: 90px; }
   }
 
+  /* ผลค้นหาที่พักอยู่วันนี้ / เช็คอินวันนี้ / เช็คเอาท์วันนี้ */
+  .search-item.is-today { border: 2px solid var(--accent); background: rgba(79,124,255,.08); }
+  .search-item.is-today-out { border: 2px solid var(--orange); background: rgba(255,149,0,.08); }
+  .si-badge {
+    display: inline-block;
+    font-size: 10px; font-weight: 700;
+    color: #fff; background: var(--accent);
+    padding: 1px 7px; border-radius: 10px;
+    margin-left: 6px; vertical-align: middle;
+  }
+  .si-badge.out { background: var(--orange); }
+
   html[lang="my"] body { line-height: 1.7; }
   html[lang="my"] * { letter-spacing: 0 !important; }   /* letter-spacing ทำให้พยัญชนะซ้อนพม่าแยกจากกัน */
   html[lang="my"] { --cell-h: 42px; --header-h: 60px; } /* ตัวอักษรพม่าสูงกว่าไทย */
@@ -1154,6 +1166,7 @@ const MY = {
   'ไม่พบผลการค้นหา': 'ရှာမတွေ့ပါ',
   'พบ {0} รายการ สำหรับ "{1}"': '"{1}" အတွက် {0} ခု တွေ့ရှိသည်',
   '{0} — ห้อง {1}': '{0} — အခန်း {1}',
+  'พักอยู่วันนี้': 'ယနေ့ တည်းခိုနေသည်',
 
   // ฟอร์มจอง
   'เพิ่มการจอง': 'ကြိုတင်မှာယူမှု ထည့်ရန်',
@@ -2520,6 +2533,13 @@ window.onSearch = function(q) {
   searchTimer = setTimeout(() => runSearch(q), 250);
 };
 
+// true = การจองนี้ครอบคลุมวันนี้ (คืนวันนี้อยู่ในช่วงพัก: checkin <= วันนี้ < checkout)
+function isStayingToday(b) {
+  const n = new Date();
+  const todayISO = toISO(n.getFullYear(), n.getMonth(), n.getDate());
+  return b.checkin <= todayISO && b.checkout > todayISO;
+}
+
 function runSearch(q) {
   q = q.trim().toLowerCase();
   if (!q) { closeSearchPanel(); return; }
@@ -2529,6 +2549,8 @@ function runSearch(q) {
       || (b.phone||'').includes(q)
       || (b.room||'').includes(q)
       || (b.note||'').toLowerCase().includes(q);
+  }).sort((a, b) => {
+    return (isStayingToday(b[1]) ? 1 : 0) - (isStayingToday(a[1]) ? 1 : 0);
   });
 
   const panel = document.getElementById('searchResults');
@@ -2538,11 +2560,15 @@ function runSearch(q) {
 
   list.innerHTML = results.length === 0
     ? '<p style="color:var(--text3);font-size:13px">ไม่พบผลการค้นหา</p>'
-    : results.map(([id,b]) => `
-      <div class="search-item" onclick="searchJump('${escapeHtml(id)}')">
-        <div class="si-name">${T('{0} — ห้อง {1}', escapeHtml(b.name), escapeHtml(b.room))}</div>
+    : results.map(([id,b]) => {
+      const live = isStayingToday(b);
+      const badge = live ? `<span class="si-badge">${T('พักอยู่วันนี้')}</span>` : '';
+      return `
+      <div class="search-item${live ? ' is-today' : ''}" onclick="searchJump('${escapeHtml(id)}')">
+        <div class="si-name">${T('{0} — ห้อง {1}', escapeHtml(b.name), escapeHtml(b.room))}${badge}</div>
         <div class="si-detail">${escapeHtml(b.checkin)} → ${escapeHtml(b.checkout)} ${b.phone?'| 📞'+escapeHtml(b.phone):''} ${isAgodaBooking(b)?'| Agoda':(b.totalPrice?'| ฿'+Number(b.totalPrice).toLocaleString('en-US'):'')}${b.note ? '<br>📝 ' + escapeHtml(clip(b.note, 60)) : ''}</div>
-      </div>`).join('');
+      </div>`;
+    }).join('');
 
   panel.classList.add('show');
 }
@@ -2571,6 +2597,7 @@ document.addEventListener('keydown', (e) => {
     closeModal();
     closeExportModal();
     closeHolidayModal();
+    closeMemberModal();
   }
 });
 window.closeSearchPanel = function() {
