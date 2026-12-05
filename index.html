@@ -6,6 +6,7 @@
 <title>Hotel Booking Calendar</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
 
 <style>
   :root {
@@ -32,7 +33,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
   body {
-    font-family: 'Sarabun', sans-serif;
+    font-family: 'Sarabun', 'Noto Sans Myanmar', sans-serif;
     background: var(--bg);
     color: var(--text);
     height: 100dvh;
@@ -104,7 +105,7 @@
     color: var(--text);
     padding: 6px 10px 6px 32px;
     font-size: 13px;
-    font-family: 'Sarabun', sans-serif;
+    font-family: 'Sarabun', 'Noto Sans Myanmar', sans-serif;
     outline: none;
     transition: border .15s;
   }
@@ -127,7 +128,7 @@
     cursor: pointer;
     font-size: 13px;
     font-weight: 600;
-    font-family: 'Sarabun', sans-serif;
+    font-family: 'Sarabun', 'Noto Sans Myanmar', sans-serif;
     white-space: nowrap;
     transition: opacity .15s;
   }
@@ -217,7 +218,7 @@
     padding: 8px;
     border-radius: 6px;
     cursor: pointer;
-    font-family: 'Sarabun', sans-serif;
+    font-family: 'Sarabun', 'Noto Sans Myanmar', sans-serif;
     font-size: 13px;
   }
 
@@ -494,7 +495,7 @@
     color: var(--text);
     padding: 8px 10px;
     font-size: 13px;
-    font-family: 'Sarabun', sans-serif;
+    font-family: 'Sarabun', 'Noto Sans Myanmar', sans-serif;
     outline: none;
     transition: border .15s;
     width: 100%;
@@ -520,7 +521,7 @@
     cursor: pointer;
     font-size: 14px;
     font-weight: 600;
-    font-family: 'Sarabun', sans-serif;
+    font-family: 'Sarabun', 'Noto Sans Myanmar', sans-serif;
     transition: opacity .15s;
   }
   .btn-save:hover { opacity: .85; }
@@ -533,7 +534,7 @@
     cursor: pointer;
     font-size: 13px;
     font-weight: 600;
-    font-family: 'Sarabun', sans-serif;
+    font-family: 'Sarabun', 'Noto Sans Myanmar', sans-serif;
     transition: background .15s;
   }
   .btn-delete:hover { background: rgba(255,92,92,.25); }
@@ -545,7 +546,7 @@
     border-radius: 8px;
     cursor: pointer;
     font-size: 13px;
-    font-family: 'Sarabun', sans-serif;
+    font-family: 'Sarabun', 'Noto Sans Myanmar', sans-serif;
   }
 
   /* color swatches */
@@ -645,7 +646,7 @@
     cursor: pointer;
     font-size: 15px;
     font-weight: 700;
-    font-family: 'Sarabun', sans-serif;
+    font-family: 'Sarabun', 'Noto Sans Myanmar', sans-serif;
     margin-top: 14px;
     transition: opacity .15s;
   }
@@ -666,6 +667,10 @@
     .topbar h1 { font-size: 13px; }
     .month-label { font-size: 12px; min-width: 90px; }
   }
+
+  html[lang="my"] body { line-height: 1.7; }
+  html[lang="my"] * { letter-spacing: 0 !important; }   /* letter-spacing ทำให้พยัญชนะซ้อนพม่าแยกจากกัน */
+  html[lang="my"] { --cell-h: 42px; --header-h: 60px; } /* ตัวอักษรพม่าสูงกว่าไทย */
 </style>
 </head>
 <body>
@@ -748,6 +753,10 @@
   <button class="nav-btn" onclick="openHolidayModal()" title="จัดการวันหยุดนักขัตฤกษ์" style="font-size:13px;font-weight:600;color:var(--red)">📅 วันหยุด</button>
   <button class="nav-btn" onclick="openMemberModal()" title="ระบบสมาชิกสะสมแต้ม" style="font-size:13px;font-weight:600;color:var(--gold)">🎖 สมาชิก</button>
   <button class="nav-btn" onclick="openConfig()" title="ตั้งค่า Firebase" style="font-size:16px">⚙️</button>
+  <select id="langSel" class="nav-btn" style="font-size:12px" onchange="setLang(this.value)">
+    <option value="th">ไทย</option>
+    <option value="my">မြန်မာ</option>
+  </select>
   <button class="nav-btn" onclick="doLogout()" title="ออกจากระบบ">🚪</button>
 </div>
 
@@ -1119,6 +1128,255 @@ function textColorFor(hex) {
 }
 
 // ──────────────────────────────────────────────
+// I18N (ไทย → เมียนมาร์ ใช้ข้อความไทยเป็น key)
+// ──────────────────────────────────────────────
+const MY = {
+  // แถบบน / legend
+  'วันนี้': 'ယနေ့',
+  'ค้นหาชื่อ / เบอร์ / เลขห้อง / หมายเหตุ': 'အမည် / ဖုန်း / အခန်းနံပါတ် / မှတ်ချက် ရှာရန်',
+  '+ จอง': '+ ကြိုတင်မှာ',
+  'จัดการวันหยุดนักขัตฤกษ์': 'အများပြည်သူ အားလပ်ရက်များ စီမံရန်',
+  '📅 วันหยุด': '📅 အားလပ်ရက်',
+  '🎖 สมาชิก': '🎖 အဖွဲ့ဝင်',
+  'ระบบสมาชิกสะสมแต้ม': 'အဖွဲ့ဝင် အမှတ်စုစနစ်',
+  'ตั้งค่า Firebase': 'Firebase ဆက်တင်',
+  'ออกจากระบบ': 'ထွက်ရန်',
+  'โอนครึ่งหนึ่ง': 'ငွေတစ်ဝက်လွှဲပြီး',
+  'ยังไม่โอน': 'ငွေမလွှဲရသေး',
+  'โอนเต็มจำนวน': 'ငွေအပြည့်လွှဲပြီး',
+  'เข้าพักแล้ว': 'တည်းခိုပြီး',
+  'สถานะการเชื่อมต่อ': 'ချိတ်ဆက်မှု အခြေအနေ',
+  'ห้อง': 'အခန်း',
+
+  // ค้นหา
+  'ผลการค้นหา': 'ရှာဖွေမှုရလဒ်',
+  'ปิด': 'ပိတ်ရန်',
+  'ไม่พบผลการค้นหา': 'ရှာမတွေ့ပါ',
+  'พบ {0} รายการ สำหรับ "{1}"': '"{1}" အတွက် {0} ခု တွေ့ရှိသည်',
+  '{0} — ห้อง {1}': '{0} — အခန်း {1}',
+
+  // ฟอร์มจอง
+  'เพิ่มการจอง': 'ကြိုတင်မှာယူမှု ထည့်ရန်',
+  'แก้ไขการจอง': 'ကြိုတင်မှာယူမှု ပြင်ရန်',
+  'ห้อง *': 'အခန်း *',
+  'ประเภทห้อง': 'အခန်းအမျိုးအစား',
+  'ชื่อผู้พัก *': 'တည်းခိုသူအမည် *',
+  'ชื่อ-นามสกุล': 'အမည်အပြည့်အစုံ',
+  'เบอร์โทรศัพท์/หมายเลขการจอง': 'ဖုန်းနံပါတ် / ကြိုတင်မှာယူမှုနံပါတ်',
+  'เบอร์โทรศัพท์/Booking ID': 'ဖုန်းနံပါတ် / Booking ID',
+  'จำนวนผู้พัก': 'တည်းခိုသူအရေအတွက်',
+  'ราคา (คิดตามวัน)': 'စျေးနှုန်း (နေ့အလိုက်)',
+  'อัตโนมัติ (ธรรมดา/วันหยุด)': 'အလိုအလျောက် (ရိုးရိုး/အားလပ်ရက်)',
+  'เหมาจ่าย (กรอกราคาเอง)': 'သတ်မှတ်စျေး (ကိုယ်တိုင်ဖြည့်)',
+  'Agoda (ราคาจาก Agoda)': 'Agoda (Agoda မှ စျေးနှုန်း)',
+  'ที่นอนเสริม': 'အပိုအိပ်ရာ',
+  'ไม่เสริม (0 บาท)': 'မထည့်ပါ (0 ဘတ်)',
+  'พักเพิ่มไม่เสริม (+150 บาท/คืน)': 'လူတိုးတည်းခို အိပ်ရာမထည့် (+150 ဘတ်/ည)',
+  'เสริมที่นอน (+300 บาท/คืน)': 'အိပ်ရာထပ်ထည့် (+300 ဘတ်/ည)',
+  'เสริมที่นอนDe (+400 บาท/คืน)': 'အိပ်ရာထပ်ထည့် De (+400 ဘတ်/ည)',
+  'เสริมที่นอน+อาหาร (+490 บาท/คืน)': 'အိပ်ရာထပ်ထည့် + စားစရာ (+490 ဘတ်/ည)',
+  'ราคารวม (บาท)': 'စုစုပေါင်းစျေး (ဘတ်)',
+  'ราคาเหมาจ่าย (บาท) — ราคาห้องที่ตกลงกับลูกค้า': 'သတ်မှတ်စျေး (ဘတ်) — ဧည့်သည်နှင့် သဘောတူထားသော အခန်းစျေး',
+  'กรอกราคาห้องที่ตกลง': 'သဘောတူထားသော အခန်းစျေး ဖြည့်ပါ',
+  'หมายเหตุ': 'မှတ်ချက်',
+  'มัดจำครึ่งหนึ่ง, ขอที่นอนเสริม, จัดHBD, ฯลฯ': 'အပေါင်ငွေတစ်ဝက်၊ အပိုအိပ်ရာတောင်းခံ၊ မွေးနေ့ပြင်ဆင်ခြင်း စသည်',
+  'สีแถบ': 'အရောင်',
+  '💾 บันทึก': '💾 သိမ်းမည်',
+  '📅 เลื่อนวันพัก': '📅 တည်းခိုရက်ရွှေ့ရန်',
+  'ยกเลิก': 'မလုပ်တော့ပါ',
+  'ยืนยันลบการจองนี้?': 'ဤကြိုတင်မှာယူမှုကို ဖျက်မည်မှာ သေချာပါသလား?',
+  'เลื่อนวันพักนี้จะไม่นับแต้มสะสมสำหรับการเข้าพักครั้งนี้ (แต้มที่เคยได้จากการจองนี้ ถ้ามี จะถูกหักคืน) ระบบจะดำเนินการตอนกด "บันทึก" เท่านั้น ดำเนินการต่อ?':
+    'ရက်ရွှေ့လျှင် ဤတည်းခိုမှုအတွက် စုဆောင်းအမှတ် မရတော့ပါ (ယခင်ရခဲ့သော အမှတ်ရှိလျှင် ပြန်နှုတ်မည်)။ "သိမ်းမည်" နှိပ်မှသာ အကောင်အထည်ဖော်မည်။ ဆက်လုပ်မလား?',
+
+  // ราคา (ใช้ประกอบข้อความใน calcTotal)
+  'เหมาจ่าย': 'သတ်မှတ်စျေး',
+  'ค่าห้อง': 'အခန်းခ',
+  'ที่นอน': 'အိပ်ရာထပ်',
+  'ส่วนลดสมาชิก': 'အဖွဲ့ဝင်လျှော့စျေး',
+  'คืนธรรมดา': 'ည (ရိုးရိုးနေ့)',
+  'คืนหยุด': 'ည (အားလပ်ရက်)',
+  '{0} บาท': '{0} ဘတ်',
+  'ราคา: {0}': 'စျေး: {0}',
+  '— ห้องเลข {0} —': '— {0} ထပ် —',
+
+  // Export / วันหยุด
+  'เลือกช่วงวันที่ (กรองจากวัน Check-in) — รวมการจอง Agoda แยกไว้ท้ายตาราง': 'ရက်စွဲအပိုင်းအခြား ရွေးပါ (Check-in ရက်အလိုက်စစ်) — Agoda ကို ဇယားအောက်ဆုံးတွင် သီးခြားပြမည်',
+  'ตั้งแต่วันที่ *': 'စတင်ရက် *',
+  'ถึงวันที่ *': 'ဆုံးရက် *',
+  '📊 ดาวน์โหลด': '📊 ဒေါင်းလုဒ်',
+  '📅 วันหยุดนักขัตฤกษ์': '📅 အများပြည်သူ အားလပ်ရက်များ',
+  'เพิ่ม/ลบวันหยุด — วันที่กำหนดจะถูกไฮไลต์สีแดงในปฏิทิน (บันทึกใน Firebase ใช้ร่วมกันทุกเครื่อง)': 'အားလပ်ရက် ထည့်/ဖျက်ရန် — သတ်မှတ်ရက်များကို ပြက္ခဒိန်တွင် အနီရောင်ဖြင့် ပြမည် (Firebase တွင်သိမ်းပြီး စက်အားလုံး မျှဝေသုံးမည်)',
+  'วันที่ *': 'ရက်စွဲ *',
+  'ชื่อวันหยุด *': 'အားလပ်ရက်အမည် *',
+  'เช่น สงกรานต์': 'ဥပမာ - သင်္ကြန်',
+  '+ เพิ่มวันหยุด': '+ အားလပ်ရက်ထည့်ရန်',
+  'ยังไม่มีวันหยุด': 'အားလပ်ရက် မရှိသေးပါ',
+  'ลบวันหยุด {0} ?': 'အားလပ်ရက် {0} ကို ဖျက်မလား?',
+  'ลบ': 'ဖျက်ရန်',
+
+  // สมาชิก
+  '🎖 ระบบสมาชิกสะสมแต้ม': '🎖 အဖွဲ့ဝင် အမှတ်စုစနစ်',
+  'ทุก 690 บ. (เฉพาะค่าห้อง ไม่รวมที่นอนเสริม) = 1 แต้ม (ปัดเศษทิ้ง)': 'အခန်းခ 690 ဘတ်တိုင်း (အပိုအိပ်ရာမပါ) = 1 အမှတ် (ကိန်းပြည့်သာယူ)',
+  '15 แต้ม = ส่วนลด 500 บ. | 30 แต้ม = ส่วนลด 1,100 บ. | 45 แต้ม = ส่วนลด 1,600 บ.': '15 အမှတ် = 500 ဘတ်လျှော့ | 30 အမှတ် = 1,100 ဘတ်လျှော့ | 45 အမှတ် = 1,600 ဘတ်လျှော့',
+  '*ต้องสมัครสมาชิกก่อนถึงจะเริ่มสะสมแต้ม ไม่นับย้อนหลัง': '*အဖွဲ့ဝင်အရင်လျှောက်မှ အမှတ်စတင်စုနိုင်သည် (နောက်ပြန်မတွက်ပါ)',
+  '*แต้มจะใช้ได้ 1 วันหลัง check-out และมีอายุ 2 ปีนับจากวัน check-out': '*အမှတ်ကို check-out ပြီး ၁ ရက်အကြာမှ သုံးနိုင်ပြီး check-out ရက်မှစ၍ ၂ နှစ်အထိ သက်တမ်းရှိသည်',
+  '*การจองที่กด "เลื่อนวันพัก" จะไม่นับแต้มสะสมสำหรับรอบนั้น': '*"တည်းခိုရက်ရွှေ့ရန်" နှိပ်ထားသော ကြိုတင်မှာယူမှုသည် ထိုအကြိမ်အတွက် အမှတ်မရပါ',
+  'เบอร์โทร *': 'ဖုန်းနံပါတ် *',
+  'ชื่อ': 'အမည်',
+  'ชื่อลูกค้า': 'ဧည့်သည်အမည်',
+  '+ สมัครสมาชิก': '+ အဖွဲ့ဝင်လျှောက်ရန်',
+  '💾 บันทึกการแก้ไข': '💾 ပြင်ဆင်မှု သိမ်းမည်',
+  'ยังไม่มีสมาชิก': 'အဖွဲ့ဝင် မရှိသေးပါ',
+  'แก้แต้ม': 'အမှတ်ပြင်',
+  'แก้ไข': 'ပြင်ရန်',
+  'ลบสมาชิก': 'အဖွဲ့ဝင်ဖျက်',
+  '🎁 แลก': '🎁 လဲမည်',
+  '{0} แต้ม': 'အမှတ် {0}',
+  '(+{0} รอครบ 1 วัน)': '(+{0} ၁ ရက်ပြည့်ရန်စောင့်)',
+  '🎖 สมาชิก: {0} — {1} แต้ม': '🎖 အဖွဲ့ဝင်: {0} — အမှတ် {1}',
+  ' (ใช้ส่วนลดแล้ว -{0})': ' (လျှော့စျေးသုံးပြီး -{0})',
+  '{0} แต้ม = ส่วนลด {1} บ.': 'အမှတ် {0} = {1} ဘတ် လျှော့စျေး',
+  'ปรับแต้มของเบอร์ {0}\nแต้มปัจจุบัน: {1}\n\nพิมพ์จำนวนที่จะปรับ เช่น 5 (เพิ่ม 5 แต้ม) หรือ -5 (หัก 5 แต้ม)':
+    'ဖုန်း {0} ၏ အမှတ်ပြင်ရန်\nလက်ရှိအမှတ်: {1}\n\nပြင်လိုသော အရေအတွက် ရိုက်ပါ ဥပမာ 5 (အမှတ် 5 ထည့်) သို့မဟုတ် -5 (အမှတ် 5 နှုတ်)',
+  'ลบสมาชิกเบอร์ {0}{1} และแต้มทั้งหมด?\nการลบนี้ย้อนคืนไม่ได้': 'ဖုန်း {0}{1} အဖွဲ့ဝင်နှင့် အမှတ်အားလုံးကို ဖျက်မလား?\nဤလုပ်ဆောင်ချက်ကို ပြန်ယူ၍မရပါ',
+
+  // ล็อกอิน
+  '🔒 เข้าสู่ระบบ': '🔒 လော့ဂ်အင်ဝင်ရန်',
+  'กรุณาเข้าสู่ระบบเพื่อเข้าถึงข้อมูลการจอง': 'ကြိုတင်မှာယူမှုအချက်အလက်များ ကြည့်ရန် လော့ဂ်အင်ဝင်ပါ',
+  'อีเมล': 'အီးမေးလ်',
+  'รหัสผ่าน': 'စကားဝှက်',
+  'เข้าสู่ระบบ': 'လော့ဂ်အင်ဝင်မည်',
+  'เข้าสู่ระบบไม่สำเร็จ: {0}': 'လော့ဂ်အင်ဝင်၍မရပါ: {0}',
+  'กำลังเชื่อมต่อ...': 'ချိတ်ဆက်နေသည်...',
+
+  // toast
+  '❌ ยังไม่ได้เชื่อมต่อ Firebase': '❌ Firebase နှင့် မချိတ်ဆက်ရသေးပါ',
+  'ยังไม่ได้เชื่อมต่อ Firebase': 'Firebase နှင့် မချိတ်ဆက်ရသေးပါ',
+  '⚠️ กรุณากรอกวันที่และชื่อวันหยุด': '⚠️ ရက်စွဲနှင့် အားလပ်ရက်အမည် ဖြည့်ပါ',
+  '✅ เพิ่มวันหยุดแล้ว': '✅ အားလပ်ရက် ထည့်ပြီးပါပြီ',
+  '🗑 ลบวันหยุดแล้ว': '🗑 အားလပ်ရက် ဖျက်ပြီးပါပြီ',
+  '⛔ เฉพาะผู้ดูแลระบบเท่านั้นที่ปรับแต้มได้': '⛔ စီမံခန့်ခွဲသူသာ အမှတ်ပြင်နိုင်သည်',
+  '⚠️ กรุณาใส่ตัวเลขที่ไม่ใช่ 0': '⚠️ 0 မဟုတ်သော ကိန်းဂဏန်း ထည့်ပါ',
+  '✅ ปรับแต้ม {0} แต้มแล้ว': '✅ အမှတ် {0} ပြင်ပြီးပါပြီ',
+  '⛔ เฉพาะผู้ดูแลระบบเท่านั้นที่ลบสมาชิกได้': '⛔ စီမံခန့်ခွဲသူသာ အဖွဲ့ဝင်ဖျက်နိုင်သည်',
+  '🗑️ ลบสมาชิกแล้ว': '🗑️ အဖွဲ့ဝင် ဖျက်ပြီးပါပြီ',
+  '⚠️ กรุณากรอกเบอร์โทร': '⚠️ ဖုန်းနံပါတ် ဖြည့်ပါ',
+  '✅ แก้ไขข้อมูลสมาชิกแล้ว': '✅ အဖွဲ့ဝင်အချက်အလက် ပြင်ပြီးပါပြီ',
+  '⚠️ เบอร์นี้เป็นสมาชิกอยู่แล้ว': '⚠️ ဤဖုန်းနံပါတ်သည် အဖွဲ့ဝင်ဖြစ်ပြီးသားဖြစ်သည်',
+  '✅ สมัครสมาชิกแล้ว': '✅ အဖွဲ့ဝင်လျှောက်ပြီးပါပြီ',
+  '⚠️ กรุณาเลือกระดับแต้มที่จะแลก': '⚠️ လဲမည့် အမှတ်အဆင့် ရွေးပါ',
+  '⚠️ แต้มไม่พอสำหรับแลกส่วนลดนี้': '⚠️ ဤလျှော့စျေးလဲရန် အမှတ်မလုံလောက်ပါ',
+  '🎁 ใช้ส่วนลด {0} บ. แล้ว (หัก {1} แต้มตอนกดบันทึก)': '🎁 {0} ဘတ် လျှော့စျေး သုံးပြီး (သိမ်းမည်ကို နှိပ်သောအခါ အမှတ် {1} နှုတ်မည်)',
+  'ℹ️ ยกเลิกส่วนลดแล้ว กรุณากดแลกใหม่': 'ℹ️ လျှော့စျေး ပယ်ဖျက်ပြီး၊ ထပ်မံလဲပါ',
+  'ℹ️ การจองนี้ถูกเลื่อนวันพัก — จะไม่นับแต้มสะสม': 'ℹ️ ဤကြိုတင်မှာယူမှုကို တည်းခိုရက်ရွှေ့ထားပြီး — အမှတ်မရပါ',
+  '📅 ทำเครื่องหมายแล้ว — แก้วัน Check-in/out แล้วกด 💾 บันทึกเพื่อยืนยัน (ถ้ากดยกเลิก จะไม่มีอะไรเปลี่ยน)': '📅 မှတ်ထားပြီး — Check-in/out ရက်ပြင်ပြီး 💾 သိမ်းမည်ကိုနှိပ်၍ အတည်ပြုပါ (မလုပ်တော့ပါကို နှိပ်ပါက ဘာမှမပြောင်းပါ)',
+  '⚠️ กรุณากรอกข้อมูลที่จำเป็น (ห้อง, วันที่, ชื่อ)': '⚠️ လိုအပ်သောအချက်အလက် ဖြည့်ပါ (အခန်း၊ ရက်စွဲ၊ အမည်)',
+  '⚠️ วัน Check-out ต้องหลัง Check-in': '⚠️ Check-out ရက်သည် Check-in ထက် နောက်ကျရမည်',
+  '⚠️ กรุณากรอกราคาเหมาจ่าย': '⚠️ သတ်မှတ်စျေး ဖြည့်ပါ',
+  '⚠️ ห้องนี้มีการจองซ้อนทับในช่วงวันที่เลือก': '⚠️ ရွေးထားသောရက်များတွင် ဤအခန်းကို ကြိုတင်မှာယူပြီးသားဖြစ်သည်',
+  '⚠️ แต้มหรือเบอร์เปลี่ยนไป ยกเลิกส่วนลดแล้ว กรุณากดแลกใหม่': '⚠️ အမှတ် သို့မဟုတ် ဖုန်းနံပါတ် ပြောင်းသွားသဖြင့် လျှော့စျေးပယ်ဖျက်ပြီး၊ ထပ်မံလဲပါ',
+  '✅ อัพเดตการจองแล้ว': '✅ ကြိုတင်မှာယူမှု ပြင်ပြီးပါပြီ',
+  '✅ บันทึกการจองแล้ว': '✅ ကြိုတင်မှာယူမှု သိမ်းပြီးပါပြီ',
+  '🗑 ลบการจองแล้ว': '🗑 ကြိုတင်မှာယူမှု ဖျက်ပြီးပါပြီ',
+  'ไม่มีข้อมูลในช่วงที่เลือก': 'ရွေးထားသောကာလတွင် ဒေတာမရှိပါ',
+  '⚠️ กรุณาเลือกช่วงวันที่': '⚠️ ရက်စွဲအပိုင်းအခြား ရွေးပါ',
+  '⚠️ วันเริ่มต้องไม่เกินวันสิ้นสุด': '⚠️ စတင်ရက်သည် ဆုံးရက်ထက် မကျော်ရ',
+  '❌ โหลดไลบรารี Excel ไม่สำเร็จ': '❌ Excel library ကို မဖွင့်နိုင်ပါ',
+  '✅ Export {0} รายการ (Agoda {1})': '✅ Export {0} ခု (Agoda {1})',
+};
+
+const DAYS = {
+  th: ['อา','จ','อ','พ','พฤ','ศ','ส'],
+  my: ['နွေ','လာ','ဂါ','ဟူး','ကြာ','သော','နေ'],
+};
+
+let LANG = localStorage.getItem('lang') === 'my' ? 'my' : 'th';
+const normS = s => String(s).replace(/\s+/g, ' ').trim();
+const DICT = {};
+Object.keys(MY).forEach(k => { DICT[normS(k)] = MY[k]; });
+
+// ข้อความล้วน (ไม่แทน {n})
+const trOnly = s => (LANG === 'my' && DICT[normS(s)]) || s;
+// ข้อความที่มีตัวแปร {0} {1} ...
+function T(th, ...a) {
+  return trOnly(th).replace(/\{(\d+)\}/g, (_, i) => a[i] ?? '');
+}
+
+// ตัดข้อความตามจำนวน "ตัวอักษรที่มองเห็น" (กันตัดกลางพยัญชนะซ้อนพม่า/ไทย)
+const _seg = (typeof Intl !== 'undefined' && Intl.Segmenter) ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+function clip(s, n) {
+  s = String(s ?? '');
+  if (!_seg) return s.slice(0, n);
+  return Array.from(_seg.segment(s), x => x.segment).slice(0, n).join('');
+}
+
+// ── แปลง DOM ──
+const I18N_SKIP = 'script,style,.booking-bar,.si-name,.si-detail,.hi-date';
+function translateTree(root) {
+  if (LANG !== 'my' || !root) return;
+  const base = root.nodeType === 3 ? root.parentNode : root;
+  if (!base) return;
+  const w = document.createTreeWalker(base, NodeFilter.SHOW_TEXT);
+  const nodes = []; let n;
+  while ((n = w.nextNode())) nodes.push(n);
+  nodes.forEach(node => {
+    if (node.__th !== undefined) return;
+    const p = node.parentElement;
+    if (!p || p.closest(I18N_SKIP)) return;
+    const my = DICT[normS(node.nodeValue)];
+    if (!my) return;
+    node.__th = node.nodeValue;
+    node.nodeValue = my;
+  });
+  const els = [base, ...base.querySelectorAll('[placeholder],[title]')];
+  els.forEach(el => ['placeholder', 'title'].forEach(a => {
+    if (!el.hasAttribute || !el.hasAttribute(a)) return;
+    const k = '__th_' + a;
+    if (el[k] !== undefined) return;
+    const my = DICT[normS(el.getAttribute(a))];
+    if (!my) return;
+    el[k] = el.getAttribute(a);
+    el.setAttribute(a, my);
+  }));
+}
+function restoreTree(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = []; let n;
+  while ((n = w.nextNode())) nodes.push(n);
+  nodes.forEach(node => { if (node.__th !== undefined) { node.nodeValue = node.__th; delete node.__th; } });
+  root.querySelectorAll('[placeholder],[title]').forEach(el => ['placeholder', 'title'].forEach(a => {
+    const k = '__th_' + a;
+    if (el[k] !== undefined) { el.setAttribute(a, el[k]); delete el[k]; }
+  }));
+}
+// แปลงอัตโนมัติเมื่อ JS สร้าง/แทนที่ element ใหม่ (calendar, รายชื่อสมาชิก, toast, ฯลฯ)
+new MutationObserver(muts => {
+  if (LANG !== 'my') return;
+  muts.forEach(m => m.addedNodes.forEach(nd => {
+    if (nd.nodeType === 1 || nd.nodeType === 3) translateTree(nd);
+  }));
+}).observe(document.body, { childList: true, subtree: true });
+
+// ครอบ toast / confirm / prompt ให้แปลข้อความคงที่ได้โดยไม่ต้องแก้จุดเรียก
+const _confirm = window.confirm.bind(window);
+const _prompt  = window.prompt.bind(window);
+window.confirm = m => _confirm(trOnly(m));
+window.prompt  = (m, d) => _prompt(trOnly(m), d);
+
+window.setLang = function(l) {
+  LANG = (l === 'my') ? 'my' : 'th';
+  localStorage.setItem('lang', LANG);
+  document.documentElement.lang = LANG;
+  const sel = document.getElementById('langSel'); if (sel) sel.value = LANG;
+  if (LANG === 'my') translateTree(document.body); else restoreTree(document.body);
+  renderCalendar();
+  calcTotal();
+  checkMemberStatus();
+  if (document.getElementById('memberOverlay').classList.contains('show')) renderMemberList();
+  if (document.getElementById('holidayOverlay').classList.contains('show')) renderHolidayList();
+};
+
+// ──────────────────────────────────────────────
 // STATE
 // ──────────────────────────────────────────────
 let db = null;
@@ -1134,7 +1392,7 @@ let pendingPostpone = false;    // กด "เลื่อนวันพัก"
 
 function resetRedeem() {        // รีเซ็ตเงียบ ๆ ไม่คำนวณใหม่
   appliedDiscount = 0;
-  
+  appliedRedeemPoints = 0;
   redeemPhone = null;
 }
 function clearRedeem() {        // รีเซ็ต + คำนวณใหม่ (ใช้ตอนผู้ใช้แก้ข้อมูลที่กระทบราคา)
@@ -1228,7 +1486,7 @@ window.doLogin = function() {
   errEl.textContent = '';
   if (!auth) { errEl.textContent = 'ยังไม่ได้เชื่อมต่อ Firebase'; return; }
   signInWithEmailAndPassword(auth, email, password)
-    .catch(e => { errEl.textContent = 'เข้าสู่ระบบไม่สำเร็จ: ' + e.message; });
+    .catch(e => { errEl.textContent = T('เข้าสู่ระบบไม่สำเร็จ: {0}', e.message); });
 };
 
 window.doLogout = function() {
@@ -1331,7 +1589,7 @@ window.saveHoliday = function() {
 
 window.deleteHoliday = function(date) {
   if (!db) return;
-  if (!confirm('ลบวันหยุด ' + date + ' ?')) return;
+  if (!confirm(T('ลบวันหยุด {0} ?', date))) return;
   remove(ref(db, 'holidays/' + date))
     .then(() => showToast('🗑 ลบวันหยุดแล้ว'))
     .catch(e => showToast('❌ ' + e.message));
@@ -1446,7 +1704,7 @@ function renderMemberList() {
     ? '<p style="color:var(--text3);font-size:13px">ยังไม่มีสมาชิก</p>'
     : entries.map(m => `
       <div class="holiday-item">
-        <span><span class="hi-date">${escapeHtml(m.phone)}</span> ${escapeHtml(m.name||'')} — ${m._pts.usable} แต้ม${m._pts.pending ? ` (+${m._pts.pending} รอครบ 1 วัน)` : ''}</span>
+        <span><span class="hi-date">${escapeHtml(m.phone)}</span> ${escapeHtml(m.name||'')} — ${T('{0} แต้ม', m._pts.usable)}${m._pts.pending ? ' ' + T('(+{0} รอครบ 1 วัน)', m._pts.pending) : ''}</span>
         <span style="display:flex;gap:10px">
           ${isAdmin ? `<button type="button" data-act="adjust" data-phone="${escapeHtml(m.phone)}" style="background:none;border:none;color:var(--gold);cursor:pointer;font-size:13px;text-decoration:underline">แก้แต้ม</button>` : ''}
           <button type="button" data-act="edit" data-phone="${escapeHtml(m.phone)}" style="background:none;border:none;color:var(--accent);cursor:pointer;font-size:13px;text-decoration:underline">แก้ไข</button>
@@ -1468,7 +1726,7 @@ document.getElementById('memberList').addEventListener('click', (e) => {
 window.adjustMemberPoints = function(phone) {
   if (!isAdmin) { showToast('⛔ เฉพาะผู้ดูแลระบบเท่านั้นที่ปรับแต้มได้'); return; }
   const pts = getMemberPoints(phone).usable;
-  const input = prompt(`ปรับแต้มของเบอร์ ${phone}\nแต้มปัจจุบัน: ${pts}\n\nพิมพ์จำนวนที่จะปรับ เช่น 5 (เพิ่ม 5 แต้ม) หรือ -5 (หัก 5 แต้ม)`);
+  const input = prompt(T('ปรับแต้มของเบอร์ {0}\nแต้มปัจจุบัน: {1}\n\nพิมพ์จำนวนที่จะปรับ เช่น 5 (เพิ่ม 5 แต้ม) หรือ -5 (หัก 5 แต้ม)', phone, pts));
   if (input === null) return;
   const delta = parseInt(input, 10);
   if (!delta || isNaN(delta)) { showToast('⚠️ กรุณาใส่ตัวเลขที่ไม่ใช่ 0'); return; }
@@ -1480,7 +1738,7 @@ window.adjustMemberPoints = function(phone) {
   };
   updates['members/' + phone + '/updatedAt'] = Date.now();
   update(ref(db), updates)
-    .then(() => showToast(`✅ ปรับแต้ม ${delta > 0 ? '+' : ''}${delta} แต้มแล้ว`))
+    .then(() => showToast(T('✅ ปรับแต้ม {0} แต้มแล้ว', (delta > 0 ? '+' : '') + delta)))
     .catch(e => showToast('❌ ' + e.message));
 };
 
@@ -1488,7 +1746,7 @@ window.adjustMemberPoints = function(phone) {
 window.deleteMember = function(phone) {
   if (!isAdmin) { showToast('⛔ เฉพาะผู้ดูแลระบบเท่านั้นที่ลบสมาชิกได้'); return; }
   const m = members[phone];
-  if (!confirm(`ลบสมาชิกเบอร์ ${phone}${m && m.name ? ' (' + m.name + ')' : ''} และแต้มทั้งหมด?\nการลบนี้ย้อนคืนไม่ได้`)) return;
+  if (!confirm(T('ลบสมาชิกเบอร์ {0}{1} และแต้มทั้งหมด?\nการลบนี้ย้อนคืนไม่ได้', phone, m && m.name ? ' (' + m.name + ')' : ''))) return;
   remove(ref(db, 'members/' + phone))
     .then(() => showToast('🗑️ ลบสมาชิกแล้ว'))
     .catch(e => showToast('❌ ' + e.message));
@@ -1542,7 +1800,7 @@ function checkMemberStatus() {
   if (!row) return;
   const phone = normalizePhone(document.getElementById('f_phone').value);
   const mode = document.getElementById('f_price').value;
-  const m = members[phone];
+  const m = (mode === 'agoda') ? null : members[phone];
 
   if (appliedDiscount && redeemPhone !== phone) {
     resetRedeem();
@@ -1558,21 +1816,21 @@ function checkMemberStatus() {
   const pts = getMemberPoints(phone);
 
   const canRedeemAny = !editingId && mode !== 'agoda' && appliedDiscount === 0;
-  const availableTiers = REDEEM_TIERS.filter(t => pts.usable >= t.points);
+  const availableTiers = REDEEM_TIERS.filter(x => pts.usable >= x.points);
 
   if (canRedeemAny && availableTiers.length > 0) {
     redeemWrap.style.display = 'flex';
     tierSelect.innerHTML = availableTiers
-      .map(t => `<option value="${t.points}">${t.points} แต้ม = ส่วนลด ${t.value.toLocaleString()} บ.</option>`)
+      .map(x => `<option value="${x.points}">${x.points} แต้ม = ส่วนลด ${x.value.toLocaleString('en-US')} บ.</option>`)
       .join('');
     tierSelect.value = availableTiers[availableTiers.length - 1].points; // เลือกระดับสูงสุดที่แลกได้เป็นค่าเริ่มต้น
   } else {
     redeemWrap.style.display = 'none';
   }
 
-  txt.textContent = `🎖 สมาชิก: ${m.name || phone} — ${pts.usable} แต้ม`
-    + (pts.pending ? ` (+${pts.pending} รอครบ 1 วัน)` : '')
-    + (appliedDiscount ? ` (ใช้ส่วนลดแล้ว -${appliedDiscount.toLocaleString()})` : '');
+  txt.textContent = T('🎖 สมาชิก: {0} — {1} แต้ม', m.name || phone, pts.usable)
+    + (pts.pending ? ' ' + T('(+{0} รอครบ 1 วัน)', pts.pending) : '')
+    + (appliedDiscount ? T(' (ใช้ส่วนลดแล้ว -{0})', appliedDiscount.toLocaleString('en-US')) : '');
 }
 
 window.redeemPoints = function() {
@@ -1581,7 +1839,7 @@ window.redeemPoints = function() {
   if (editingId) return;
   const tierSelect = document.getElementById('redeemTierSelect');
   const chosenPoints = parseInt(tierSelect.value, 10);
-  const tier = REDEEM_TIERS.find(t => t.points === chosenPoints);
+  const tier = REDEEM_TIERS.find(x => x.points === chosenPoints);
   if (!tier) { showToast('⚠️ กรุณาเลือกระดับแต้มที่จะแลก'); return; }
 
   const pts = m ? getMemberPoints(phone) : { usable: 0 };
@@ -1593,7 +1851,7 @@ window.redeemPoints = function() {
   redeemPhone = phone;
   calcTotal();
   checkMemberStatus();
-  showToast(`🎁 ใช้ส่วนลด ${tier.value.toLocaleString()} บ. แล้ว (หัก ${tier.points} แต้มตอนกดบันทึก)`);
+  showToast(T('🎁 ใช้ส่วนลด {0} บ. แล้ว (หัก {1} แต้มตอนกดบันทึก)', tier.value.toLocaleString('en-US'), tier.points));
 };
 
 // หักแต้ม+บันทึกแต้มใหม่ลง ledger — เรียกหลังบันทึกการจอง "ใหม่" สำเร็จเท่านั้น
@@ -1752,7 +2010,7 @@ function renderCalendar() {
     const isWE = dow === 5 || dow === 6;
     const holiName = holidays[iso];
     headHtml += `<th class="date-header-cell${isToday?' today-col':''}${isWE?' weekend':''}${holiName?' holiday':''}"${holiName?` title="${escapeHtml(holiName)}"`:''}>
-      <div class="dh-day">${DAY_TH[dow]}</div>
+      <div class="dh-day">${DAYS[LANG][dow]}</div>
       <div class="dh-num">${d}</div>
     </th>`;
   });
@@ -1775,7 +2033,7 @@ function renderCalendar() {
   ROOMS.forEach(room => {
     if (room.floor !== lastFloor) {
       lastFloor = room.floor;
-      bodyHtml += `<tr class="floor-sep"><td colspan="${totalDays+1}"><span class="fs-label">— ห้องเลข ${room.floor} —</span></td></tr>`;
+      bodyHtml += `<tr class="floor-sep"><td colspan="${totalDays+1}"><span class="fs-label">${T('— ห้องเลข {0} —', room.floor)}</span></td></tr>`;
     }
 
     bodyHtml += `<tr>`;
@@ -1808,9 +2066,10 @@ function renderCalendar() {
     const barW = spanDays * cellW - 4;
           const color = b.color || room.color;
           const txtColor = textColorFor(color);
-          const name = escapeHtml((b.name || '').substring(0, 14));
-          const priceLabel = isAgodaBooking(b) ? 'Agoda' : (b.totalPrice ? Number(b.totalPrice).toLocaleString()+' บาท' : '-');
-          const titleTxt = escapeHtml(`${b.name||''} | ${b.checkin}→${b.checkout} | ${b.phone||''} | ราคา: ${priceLabel}`);
+          const name = escapeHtml(clip(b.name, 14));
+          // tooltip ราคา
+          const priceLabel = isAgodaBooking(b) ? 'Agoda' : (b.totalPrice ? T('{0} บาท', Number(b.totalPrice).toLocaleString('en-US')) : '-');
+          const titleTxt = escapeHtml(`${b.name||''} | ${b.checkin}→${b.checkout} | ${b.phone||''} | ${T('ราคา: {0}', priceLabel)}`);
           cellContent += `<div class="booking-bar" data-id="${b.id}"
             style="left:2px;width:${barW}px;background:${color};top:4px"
             onclick="openEditModal(event,'${b.id}')"
@@ -1899,8 +2158,9 @@ window.openAddModal = function(roomNum, iso) {
   document.getElementById('f_extrabed').value = 0;
   document.getElementById('f_price').value = 'auto';
   document.getElementById('f_flat').value = '';
-  appliedDiscount = 0;
-  appliedRedeemPoints = 0;
+  resetRedeem();
+  editingDiscount = 0;
+  pendingPostpone = false;
   checkMemberStatus();
   calcTotal();
 
@@ -1931,7 +2191,7 @@ window.openEditModal = function(e, id) {
   document.getElementById('f_extrabed').value = b.extrabed || 0;
   document.getElementById('f_flat').value = priceMode === 'flat' ? (b.roomTotal || '') : '';
   const b2 = bookings[id];
-  document.getElementById('btnPostpone').style.display = (b2 && !b2.isAgoda) ? 'inline-block' : 'none';
+  document.getElementById('btnPostpone').style.display = (b2 && !isAgodaBooking(b2)) ? 'inline-block' : 'none';
   resetRedeem(); // แก้ไขการจองเดิม ไม่ให้แลกแต้มซ้ำ
   editingDiscount = Number(b.discount) || 0;
   pendingPostpone = false;
@@ -1980,7 +2240,7 @@ function populateRoomSelect(selectedRoom) {
 
 function updateRoomType() {
   const sel = document.getElementById('f_room');
-  sel.onchange = updateRoomType;
+  sel.onchange = () => { clearRedeem(); updateRoomType(); };
   const rm = ROOM_MAP[sel.value];
   document.getElementById('f_type').value = rm ? rm.type : '';
 
@@ -2035,46 +2295,41 @@ function calcTotal() {
   const disc = editingId ? editingDiscount : appliedDiscount;
   const mode = document.getElementById('f_price').value;   // 'auto' | 'flat' | 'agoda'
   document.getElementById('flatRow').style.display = (mode === 'flat') ? '' : 'none';
+  const out = document.getElementById('f_total');
 
-  if (mode === 'agoda') {
-    document.getElementById('f_total').value = 'Agoda (ราคาจาก Agoda)';
-    return;
-  }
+  if (mode === 'agoda') { out.value = T('Agoda (ราคาจาก Agoda)'); return; }
+
   const type = document.getElementById('f_type').value;
   const checkin = document.getElementById('f_checkin').value;
   const checkout = document.getElementById('f_checkout').value;
   const extrabed = parseFloat(document.getElementById('f_extrabed').value) || 0;
 
-  if (!checkin || !checkout || isoToDate(checkout) <= isoToDate(checkin)) {
-    document.getElementById('f_total').value = '';
-    return;
-  }
+  if (!checkin || !checkout || isoToDate(checkout) <= isoToDate(checkin)) { out.value = ''; return; }
 
+  const L = n => Number(n).toLocaleString('en-US');
   const nights = Math.max(1, Math.round((isoToDate(checkout) - isoToDate(checkin)) / 86400000));
   const extrabedTotal = extrabed * nights;
 
   if (mode === 'flat') {
     const flat = parseFloat(document.getElementById('f_flat').value) || 0;
-    let total = flat + extrabedTotal - disc;
-    if (total < 0) total = 0;
-    let txt = `${total.toLocaleString()} = เหมาจ่าย ${flat.toLocaleString()}`;
-    if (extrabedTotal) txt += ` + ที่นอน ${extrabedTotal.toLocaleString()}`;
-    if (appliedDiscount) txt += ` - ส่วนลดสมาชิก ${disc.toLocaleString()}`;
-    document.getElementById('f_total').value = txt;
+    const total = Math.max(0, flat + extrabedTotal - disc);
+    let txt = `${L(total)} = ${T('เหมาจ่าย')} ${L(flat)}`;
+    if (extrabedTotal) txt += ` + ${T('ที่นอน')} ${L(extrabedTotal)}`;
+    if (disc)          txt += ` - ${T('ส่วนลดสมาชิก')} ${L(disc)}`;
+    out.value = txt;
     return;
   }
 
   const s = calcStay(type, checkin, checkout);
-  let total = s.roomTotal + extrabedTotal - disc;
-  if (total < 0) total = 0;
+  const total = Math.max(0, s.roomTotal + extrabedTotal - disc);
   const parts = [];
-  if (s.weekdayNights) parts.push(`${s.weekdayNights} คืนธรรมดา×${s.weekdayRate.toLocaleString()}`);
-  if (s.peakNights)    parts.push(`${s.peakNights} คืนหยุด×${s.peakRate.toLocaleString()}`);
-  let txt = `${total.toLocaleString()} = ค่าห้อง ${s.roomTotal.toLocaleString()}`;
-  if (parts.length)    txt += ` (${parts.join(' + ')})`;
-  if (extrabedTotal)   txt += ` + ที่นอน ${extrabedTotal.toLocaleString()}`;
-  if (appliedDiscount) txt += ` - ส่วนลดสมาชิก ${disc.toLocaleString()}`;
-  document.getElementById('f_total').value = txt;
+  if (s.weekdayNights) parts.push(`${s.weekdayNights} ${T('คืนธรรมดา')}×${L(s.weekdayRate)}`);
+  if (s.peakNights)    parts.push(`${s.peakNights} ${T('คืนหยุด')}×${L(s.peakRate)}`);
+  let txt = `${L(total)} = ${T('ค่าห้อง')} ${L(s.roomTotal)}`;
+  if (parts.length)  txt += ` (${parts.join(' + ')})`;
+  if (extrabedTotal) txt += ` + ${T('ที่นอน')} ${L(extrabedTotal)}`;
+  if (disc)          txt += ` - ${T('ส่วนลดสมาชิก')} ${L(disc)}`;
+  out.value = txt;
 }
 
 // helper เช็คว่าการจองนี้เป็น Agoda หรือไม่ (รองรับข้อมูลเก่า)
@@ -2279,14 +2534,14 @@ function runSearch(q) {
   const panel = document.getElementById('searchResults');
   const list = document.getElementById('searchList');
   const title = document.getElementById('searchTitle');
-  title.textContent = `พบ ${results.length} รายการ สำหรับ "${escapeHtml(q)}"`;
+  title.textContent = T('พบ {0} รายการ สำหรับ "{1}"', results.length, q);
 
   list.innerHTML = results.length === 0
     ? '<p style="color:var(--text3);font-size:13px">ไม่พบผลการค้นหา</p>'
     : results.map(([id,b]) => `
       <div class="search-item" onclick="searchJump('${escapeHtml(id)}')">
-        <div class="si-name">${escapeHtml(b.name)} — ห้อง ${escapeHtml(b.room)}</div>
-        <div class="si-detail">${escapeHtml(b.checkin)} → ${escapeHtml(b.checkout)} ${b.phone?'| 📞'+escapeHtml(b.phone):''} ${isAgodaBooking(b)?'| Agoda':(b.totalPrice?'| ฿'+Number(b.totalPrice).toLocaleString():'')}${b.note?'<br>📝 '+escapeHtml(b.note.substring(0,60)):''}</div>
+        <div class="si-name">${T('{0} — ห้อง {1}', escapeHtml(b.name), escapeHtml(b.room))}</div>
+        <div class="si-detail">${escapeHtml(b.checkin)} → ${escapeHtml(b.checkout)} ${b.phone?'| 📞'+escapeHtml(b.phone):''} ${isAgodaBooking(b)?'| Agoda':(b.totalPrice?'| ฿'+Number(b.totalPrice).toLocaleString('en-US'):'')}${b.note ? '<br>📝 ' + escapeHtml(clip(b.note, 60)) : ''}</div>
       </div>`).join('');
 
   panel.classList.add('show');
@@ -2430,7 +2685,7 @@ window.exportExcel = function() {
   XLSX.utils.book_append_sheet(wb, ws, 'Bookings');
   XLSX.writeFile(wb, `booking_${from}_${to}.xlsx`);
   closeExportModal();
-  showToast(`✅ Export ${normal.length + agoda.length} รายการ (Agoda ${agoda.length})`);
+  showToast(T('✅ Export {0} รายการ (Agoda {1})', normal.length + agoda.length, agoda.length));
 };
 
 
@@ -2439,11 +2694,11 @@ window.exportExcel = function() {
 // ──────────────────────────────────────────────
 let toastTimer;
 window.showToast = function(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
+  const el = document.getElementById('toast');
+  el.textContent = trOnly(msg);        // ← เพิ่ม trOnly()
+  el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
 };
 
 // ──────────────────────────────────────────────
@@ -2460,6 +2715,10 @@ window.showToast = function(msg) {
     initFirebase(cfg);
   }
   // else config screen stays visible
+  document.getElementById('langSel').value = LANG;
+  document.documentElement.lang = LANG;
+  if (LANG === 'my') translateTree(document.body);
+
 })();
 </script>
 </body>
