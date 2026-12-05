@@ -669,8 +669,7 @@
   }
 
   /* ผลค้นหาที่พักอยู่วันนี้ / เช็คอินวันนี้ / เช็คเอาท์วันนี้ */
-  .search-item.is-today { border: 2px solid var(--accent); background: rgba(79,124,255,.08); }
-  .search-item.is-today-out { border: 2px solid var(--orange); background: rgba(255,149,0,.08); }
+  .search-item.is-today { border: 2px solid var(--accent); background: rgba(173, 255, 47, 0.08); }
   .si-badge {
     display: inline-block;
     font-size: 10px; font-weight: 700;
@@ -1327,7 +1326,16 @@ function clip(s, n) {
 const I18N_SKIP = 'script,style,.booking-bar,.si-name,.si-detail,.hi-date';
 function translateTree(root) {
   if (LANG !== 'my' || !root) return;
-  const base = root.nodeType === 3 ? root.parentNode : root;
+  // text node: แปลเฉพาะ node นี้ ไม่สแกนทั้ง subtree ของพ่อ
+  if (root.nodeType === 3) {
+    const v = root.nodeValue;
+    if (!v || !v.trim() || root.__th !== undefined) return;
+    const p = root.parentElement;
+    if (!p || p.closest(I18N_SKIP)) return;
+    const my = DICT[normS(v)];
+    if (my) { root.__th = v; root.nodeValue = my; }
+    return;
+  }
   if (!base) return;
   const w = document.createTreeWalker(base, NodeFilter.SHOW_TEXT);
   const nodes = []; let n;
@@ -1363,11 +1371,20 @@ function restoreTree(root) {
   }));
 }
 // แปลงอัตโนมัติเมื่อ JS สร้าง/แทนที่ element ใหม่ (calendar, รายชื่อสมาชิก, toast, ฯลฯ)
+const _pending = new Set();
+let _scheduled = false;
 new MutationObserver(muts => {
   if (LANG !== 'my') return;
   muts.forEach(m => m.addedNodes.forEach(nd => {
-    if (nd.nodeType === 1 || nd.nodeType === 3) translateTree(nd);
+    if (nd.nodeType === 1 || nd.nodeType === 3) _pending.add(nd);
   }));
+  if (_scheduled) return;
+  _scheduled = true;
+  requestAnimationFrame(() => {
+    _scheduled = false;
+    const list = [..._pending]; _pending.clear();
+    list.forEach(nd => { if (nd.isConnected) translateTree(nd); });
+  });
 }).observe(document.body, { childList: true, subtree: true });
 
 // ครอบ toast / confirm / prompt ให้แปลข้อความคงที่ได้โดยไม่ต้องแก้จุดเรียก
