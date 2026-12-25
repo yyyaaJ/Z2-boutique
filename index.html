@@ -778,6 +778,9 @@
   <div class="legend"><div class="legend-dot" style="background:#3ef99e"></div> โอนเต็มจำนวน</div>
   <div class="legend"><div class="legend-dot" style="background:#ff7b00"></div> Agoda</div>
   <div class="legend"><div class="legend-dot" style="background:#fccd3d"></div> เข้าพักแล้ว</div>
+  <div class="legend"><div class="legend-dot" style="background:#DA1884"></div> โอนเกินจำนวน</div>
+  <div class="legend"><div class="legend-dot" style="background:#6F4E37"></div> thaitour</div>
+  <div class="legend"><div class="legend-dot" style="background:#9D00FF"></div> ascend travel</div>
   <button class="nav-btn" style="font-size:13px;color:#ff9840" id="gmailCheck" onclick="checkAgoda()">↻ Agoda Gmail</button>
   <button class="nav-btn" style="font-size:13px;display:none" id="roomSwitch" onclick="toggle101()">101</button>
   <button class="nav-btn" style="font-size:13px;display:none;color:#ff9840" id="reviews" onclick="reviewAgoda()"></button>
@@ -1093,8 +1096,14 @@ FLOORS.forEach(f => {
   });
 });
 
+const WHITE_TEXT_COLORS = {
+  '#DA1884': 'โอนเกินจำนวน',
+  '#6F4E37': 'thaitour',
+  '#9D00FF': 'ascend travel'
+};
 const BOOKING_COLORS = [
-  '#38bdf8','#3ef99e','#ffffff','#ff7b00','#fccd3d'
+  '#38bdf8','#3ef99e','#ffffff','#ff7b00','#fccd3d',
+  ...Object.keys(WHITE_TEXT_COLORS)
 ];
 
 // migrate สีเก่า "โอนครึ่งหนึ่ง" → สีฟ้าใหม่
@@ -1139,6 +1148,7 @@ function escapeHtml(s) {
 function textColorFor(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
   if (!m) return '#1a1a1a';
+  if (WHITE_TEXT_COLORS['#' + m[1].toUpperCase()]) return '#ffffff';
   const n = parseInt(m[1], 16);
   const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
   const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
@@ -2445,7 +2455,11 @@ function renderColorSwatches() {
   const row = document.getElementById('colorRow');
   row.innerHTML = '';
   BOOKING_COLORS.forEach(c => {
-    const sw = document.createElement('div');
+    const sw = document.createElement('button');
+    sw.type = 'button';
+    sw.title = WHITE_TEXT_COLORS[c] || c;
+    sw.setAttribute('aria-label', sw.title);
+    sw.setAttribute('aria-pressed', String(c === selectedColor));
     sw.className = 'color-swatch' + (c === selectedColor ? ' selected' : '');
     sw.style.background = c;
     sw.onclick = () => {
