@@ -841,6 +841,7 @@
       </div>
       <div class="form-group">
         <label>เบอร์โทรศัพท์/หมายเลขการจอง</label>
+        <input type="text" id="f_agoda_id" aria-label="Agoda Booking ID" title="Agoda Booking ID" readonly style="display:none;margin-bottom:6px">
         <input type="tel" id="f_phone" placeholder="เบอร์โทรศัพท์/Booking ID" oninput="checkMemberStatus()">
       </div>
     </div>
@@ -2234,6 +2235,15 @@ window.cellClick = function(e, roomNum, iso) {
 // ──────────────────────────────────────────────
 // MODAL — ADD
 // ──────────────────────────────────────────────
+function populateBookingContact(booking = {}) {
+  const id = document.getElementById('f_agoda_id');
+  const phone = document.getElementById('f_phone');
+  id.value = String(booking.externalBookingId ?? '').trim();
+  id.style.display = id.value ? 'block' : 'none';
+  phone.placeholder = id.value ? 'เบอร์โทรศัพท์' : 'เบอร์โทรศัพท์/Booking ID';
+  phone.value = booking.phone ?? '';
+}
+
 window.openAddModal = function(roomNum, iso) {
   if (roomNum === '101' && !room101Open) return showToast('ห้อง 101 ปิดจอง');
   editingId = null;
@@ -2256,7 +2266,7 @@ window.openAddModal = function(roomNum, iso) {
   document.getElementById('f_checkout').value = toISO(co.getFullYear(), co.getMonth(), co.getDate());
 
   document.getElementById('f_name').value = '';
-  document.getElementById('f_phone').value = '';
+  populateBookingContact();
   document.getElementById('f_guests').value = 1;
   document.getElementById('f_note').value = '';
 
@@ -2292,7 +2302,7 @@ window.openEditModal = function(e, id) {
   document.getElementById('f_checkin').value = b.checkin;
   document.getElementById('f_checkout').value = b.checkout;
   document.getElementById('f_name').value = b.name || '';
-  document.getElementById('f_phone').value = b.phone || '';
+  populateBookingContact(b);
   document.getElementById('f_guests').value = b.guests || 1;
   document.getElementById('f_note').value = b.note || '';
 
