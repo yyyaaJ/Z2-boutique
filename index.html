@@ -135,6 +135,7 @@
   .add-btn:hover { opacity: .85; }
 
   /* ── STATUS BAR ── */
+  .status-bar button { flex-shrink: 0; white-space: nowrap; }
   .status-bar {
     display: flex;
     align-items: center;
@@ -777,6 +778,9 @@
   <div class="legend"><div class="legend-dot" style="background:#3ef99e"></div> โอนเต็มจำนวน</div>
   <div class="legend"><div class="legend-dot" style="background:#ff7b00"></div> Agoda</div>
   <div class="legend"><div class="legend-dot" style="background:#fccd3d"></div> เข้าพักแล้ว</div>
+  <button class="nav-btn" style="font-size:13px;color:#ff9840" id="gmailCheck" onclick="checkAgoda()">↻ Agoda Gmail</button>
+  <button class="nav-btn" style="font-size:13px;display:none" id="roomSwitch" onclick="toggle101()">101</button>
+  <button class="nav-btn" style="font-size:13px;display:none;color:#ff9840" id="reviews" onclick="reviewAgoda()"></button>
   <div class="sync-dot" id="syncDot" title="สถานะการเชื่อมต่อ"></div>
 </div>
 
@@ -1045,24 +1049,24 @@ const FLOORS = [
     {num:'206'},{num:'207'},{num:'208'},{num:'209'}
   ], type: 'Family Suite', color: '#ffffff' },
   { floor: 3, label: 'ห้องเลข 3', rooms: [
-    {num:'301', type:'Deluxe Room', color:'#ffffff'},
+    {num:'301', type:'Deluxe Garden', color:'#ffffff'},
     {num:'302', type:'Superior Room', color:'#ffffff'},
     {num:'303', type:'Superior Room', color:'#ffffff'},
-    {num:'304', type:'Deluxe Room', color:'#ffffff'},
-    {num:'305', type:'Deluxe Room', color:'#ffffff'},
-    {num:'306', type:'Deluxe Room', color:'#ffffff'},
-    {num:'307', type:'Deluxe Room', color:'#ffffff'},
+    {num:'304', type:'Deluxe Basement', color:'#ffffff'},
+    {num:'305', type:'Deluxe Basement', color:'#ffffff'},
+    {num:'306', type:'Deluxe Garden', color:'#ffffff'},
+    {num:'307', type:'Deluxe Kitchen', color:'#ffffff'},
     {num:'308', type:'Superior Room', color:'#ffffff'},
     {num:'309', type:'Superior Room', color:'#ffffff'},
     {num:'310', type:'Superior Room', color:'#ffffff'},
   ]},
   { floor: 4, label: 'ห้องเลข 4', rooms: [
-    {num:'401', type:'Deluxe Room', color:'#ffffff'},
-    {num:'402', type:'Deluxe Room', color:'#ffffff'},
-    {num:'403', type:'Deluxe Room', color:'#ffffff'},
+    {num:'401', type:'Deluxe Under Roof', color:'#ffffff'},
+    {num:'402', type:'Deluxe Ocean', color:'#ffffff'},
+    {num:'403', type:'Deluxe Ocean', color:'#ffffff'},
     {num:'404', type:'Sweet Room', color:'#ffffff'},
-    {num:'405', type:'Deluxe Room', color:'#ffffff'},
-    {num:'406', type:'Deluxe Room', color:'#ffffff'},
+    {num:'405', type:'Deluxe Under Roof', color:'#ffffff'},
+    {num:'406', type:'Deluxe Kitchen', color:'#ffffff'},
     {num:'407', type:'Superior Room', color:'#ffffff'},
     {num:'408', type:'Superior Room', color:'#ffffff'},
     {num:'409', type:'Superior Room', color:'#ffffff'},
@@ -1108,12 +1112,16 @@ const TYPE_COLORS = {
 };
 // ราคาห้อง = [ราคาวันธรรมดา (อา-พฤ), ราคาวันหยุด (ศ-ส และวันหยุดนักขัตฤกษ์)]
 const ROOM_PRICES = {
-  'Superior Room':      [690, 890],
-  'Superior Room Twin': [690, 890],
-  'Deluxe Room':        [1100, 1150],
-  'Sweet Room':         [1390, 1490],
-  'Family Suite':       [1600, 2100],
-  'Cabana Suite':       [1160, 1490],
+  "Superior Room": [690, 890],
+  "Superior Room Twin": [690, 890],
+  "Sweet Room": [1390, 1490],
+  "Family Suite": [1600, 2100],
+  "Cabana Suite": [1160, 1490],
+  "Deluxe Garden": [1100, 1150],
+  "Deluxe Basement": [1100, 1150],
+  "Deluxe Under Roof": [1100, 1150],
+  "Deluxe Ocean": [1100, 1150],
+  "Deluxe Kitchen": [1100, 1150]
 };
 // สีแถบ Agoda — ใช้ระบุการจอง Agoda
 const AGODA_COLOR = '#ff7b00';
@@ -1529,13 +1537,65 @@ window.doLogout = function() {
   signOut(auth);
 };
 
+let room101Open = false;
+let stopSettings;
+const switch101 = document.getElementById('roomSwitch');
+function refreshSwitch() {
+  switch101.style.display = isAdmin ? 'inline-block' : 'none';
+  switch101.textContent = room101Open ? 'ปิดห้อง 101' : 'เปิดห้อง 101';
+}
+window.toggle101 = async function() {
+  if (!isAdmin || !confirm(switch101.textContent + '?')) return;
+  try { await update(ref(db), { 'settings/room101Open': !room101Open, 'closedRooms/101': room101Open ? true : null }); }
+  catch { showToast('บันทึกสถานะห้อง 101 ไม่สำเร็จ'); }
+};
+
+window.checkAgoda = function() {
+  const btn = document.getElementById('gmailCheck');
+  if (!db || btn.disabled) return;
+  const request = ref(db, 'agodaSync/request');
+  const id = push(request).key;
+  btn.disabled = true;
+  btn.textContent = 'กำลังตรวจ Gmail…';
+  let stop;
+  function finish(message) {
+    if (!stop) return;
+    stop();
+    stop = null;
+    clearTimeout(timeout);
+    btn.disabled = false;
+    btn.textContent = '↻ Agoda Gmail';
+    showToast(message);
+  }
+  const timeout = setTimeout(() => finish('ยังไม่ได้รับผลจาก Agoda worker กรุณาตรวจสอบการเชื่อมต่อ'), 90000);
+  stop = onValue(ref(db, 'agodaSync/result'), snap => {
+    const r = snap.val();
+    if (r?.id !== id) return;
+    finish(r.ok ? 'Agoda อัปเดต ' + r.changed + ' รายการ • ผิดพลาด ' + r.failed : 'ตรวจ Gmail ไม่สำเร็จ');
+  }, () => finish('ไม่มีสิทธิ์อ่านผล Agoda'));
+  set(request, id).catch(() => finish('ส่งคำขอตรวจ Gmail ไม่สำเร็จ'));
+};
+
+window.reviewAgoda = () => runSearch('Agoda', true);
+
 function subscribeBookings() {
+  if (stopSettings) stopSettings();
+  room101Open = false;
+  stopSettings = onValue(ref(db, 'settings/room101Open'), snap => {
+    room101Open = snap.val() === true;
+    refreshSwitch();
+    renderCalendar();
+  }, () => { room101Open = false; refreshSwitch(); renderCalendar(); });
   const bookingsRef = ref(db, 'bookings');
   const syncDot = document.getElementById('syncDot');
   syncDot.className = 'sync-dot syncing';
 
   onValue(bookingsRef, (snapshot) => {
-    bookings = snapshot.val() || {};
+    bookings = Object.fromEntries(Object.entries(snapshot.val() || {}).filter(([,b]) => b.status !== 'cancelled'));
+    const pending = Object.values(bookings).filter(b => b.status === 'pending_review').length;
+    const review = document.getElementById('reviews');
+    review.style.display = pending ? 'inline-block' : 'none';
+    review.textContent = 'ตรวจสอบ Agoda (' + pending + ')';
     document.getElementById('loadingOverlay').style.display = 'none';
     syncDot.className = 'sync-dot online';
     renderCalendar();
@@ -1668,8 +1728,9 @@ function subscribeAdminStatus(uid) {
   if (adminUnsub) adminUnsub();
   adminUnsub = onValue(ref(db, 'admins/' + uid), (snap) => {
     isAdmin = snap.val() === true;
+    refreshSwitch();
     if (document.getElementById('memberOverlay').classList.contains('show')) renderMemberList();
-  }, () => { isAdmin = false; });
+  }, () => { isAdmin = false; refreshSwitch(); });
 }
 
 // คำนวณแต้มที่ใช้แลกได้จริง ณ ตอนนี้ + แต้มที่ยังรอครบ 1 วันหลัง check-out (จาก ledger)
@@ -2072,10 +2133,11 @@ function renderCalendar() {
     }
 
     bodyHtml += `<tr>`;
-    const typeColor = TYPE_COLORS[room.type] || 'var(--text)';
+    const locked = room.num === "101" && !room101Open;
+    const typeColor = TYPE_COLORS[room.type.startsWith('Deluxe ') ? 'Deluxe Room' : room.type] || 'var(--text)';
     bodyHtml += `<td class="room-label room-col" onclick="openAddModal('${room.num}')" style="border-left:3px solid ${typeColor}">
       <div class="rl-num" style="color:${typeColor}">${room.num}</div>
-      <span class="rl-type" style="color:${typeColor};opacity:.7">${room.type}</span>
+      <span class="rl-type" style="color:${typeColor};opacity:.7">${locked ? '🔒 ปิดจอง' : room.type}</span>
     </td>`;
 
     // For each day, check if a booking starts here and render
@@ -2113,7 +2175,7 @@ function renderCalendar() {
         }
       });
 
-      bodyHtml += `<td class="day-cell${isToday?' today-col':''}${isWE?' weekend':''}${holidays[iso]?' holiday':''}"
+      bodyHtml += `<td style="${locked ? 'background:#7772;cursor:not-allowed' : ''}" class="day-cell${isToday?' today-col':''}${isWE?' weekend':''}${holidays[iso]?' holiday':''}"
         onclick="cellClick(event,'${room.num}','${iso}')">${cellContent}</td>`;
     });
 
@@ -2163,6 +2225,7 @@ window.cellClick = function(e, roomNum, iso) {
 // MODAL — ADD
 // ──────────────────────────────────────────────
 window.openAddModal = function(roomNum, iso) {
+  if (roomNum === '101' && !room101Open) return showToast('ห้อง 101 ปิดจอง');
   editingId = null;
   document.getElementById('modalTitle').textContent = 'เพิ่มการจอง';
   document.getElementById('btnDelete').style.display = 'none';
@@ -2211,6 +2274,11 @@ window.openEditModal = function(e, id) {
   document.getElementById('btnDelete').style.display = 'block';
 
   populateRoomSelect(b.room);
+  if (!b.room) document.getElementById('f_room').selectedIndex = -1;
+  if (b.status === 'pending_review') {
+    const stay = b.pendingChange || b;
+    document.getElementById('modalTitle').textContent = stay.type + ' • ' + stay.checkin + ' → ' + stay.checkout;
+  }
   document.getElementById('f_checkin').value = b.checkin;
   document.getElementById('f_checkout').value = b.checkout;
   document.getElementById('f_name').value = b.name || '';
@@ -2265,10 +2333,11 @@ function populateRoomSelect(selectedRoom) {
   const sel = document.getElementById('f_room');
   sel.innerHTML = '';
   ROOMS.forEach(r => {
+    if (r.num === '101' && !room101Open && !(editingId && String(selectedRoom) === '101')) return;
     const opt = document.createElement('option');
     opt.value = r.num;
     opt.textContent = `${r.num} – ${r.type}`;
-    if (r.num === selectedRoom) opt.selected = true;
+    if (r.num === String(selectedRoom)) opt.selected = true;
     sel.appendChild(opt);
   });
 }
@@ -2438,10 +2507,19 @@ window.saveBooking = function() {
     return;
   }
 
+  const existing = bookings[editingId];
+  if (editingId && !existing) return showToast('ไม่พบการจองนี้แล้ว');
+  if (room === '101' && !room101Open &&
+      (String(existing?.room) !== room || existing.checkin !== checkin || existing.checkout !== checkout)) {
+    return showToast('ห้อง 101 ปิดจอง');
+  }
+  if (existing?.status === 'pending_review' && !existing.room && existing.type !== type) {
+    return showToast('กรุณาเลือกห้อง ' + existing.type);
+  }
   // Check overlap (skip self)
   const overlap = Object.entries(bookings).some(([id, b]) => {
     if (id === editingId) return false;
-    if (b.room !== room) return false;
+    if (String(b.room) !== room) return false;
     return b.checkin < checkout && b.checkout > checkin;
   });
   if (mode === 'flat' && flatInput <= 0) {
@@ -2468,7 +2546,7 @@ window.saveBooking = function() {
     }
   }
 
-  const data = { room, checkin, checkout, name, phone, guests,
+  const data = { room, type, checkin, checkout, name, phone, guests,
     price, roomTotal, peakNights, weekdayNights, nights, priceMode: mode,
     extrabed, totalPrice, isAgoda, note, discount: appliedDiscount,
     color: isAgoda ? AGODA_COLOR : selectedColor, updatedAt: Date.now(),
@@ -2507,7 +2585,14 @@ window.saveBooking = function() {
         data.pointsAwarded = Object.values(sync).some(v => v && v.type === 'earn');
       }
     }
-    updates['bookings/' + editingId] = data;
+    if (old.externalBookingId && old.status === 'pending_review') {
+      const requested = old.pendingChange || old;
+      if (type === requested.type && checkin === requested.checkin && checkout === requested.checkout) {
+        data.status = 'confirmed';
+        data.pendingChange = null;
+      }
+    }
+    updates['bookings/' + editingId] = { ...old, ...data };
 
     update(ref(db), updates)
       .then(() => { showToast('✅ อัพเดตการจองแล้ว'); closeModal(); })
@@ -2562,14 +2647,15 @@ function isStayingToday(b) {
   return b.checkin <= todayISO && b.checkout > todayISO;
 }
 
-function runSearch(q) {
+function runSearch(q, reviewOnly = false) {
   q = q.trim().toLowerCase();
   if (!q) { closeSearchPanel(); return; }
 
   const results = Object.entries(bookings).filter(([id, b]) => {
-    return (b.name||'').toLowerCase().includes(q)
+    if (reviewOnly) return b.status === 'pending_review';
+    return String(b.externalBookingId || '').includes(q) || (b.name||'').toLowerCase().includes(q)
       || (b.phone||'').includes(q)
-      || (b.room||'').includes(q)
+      || String(b.room||'').includes(q)
       || (b.note||'').toLowerCase().includes(q);
   }).sort((a, b) => {
     return (isStayingToday(b[1]) ? 1 : 0) - (isStayingToday(a[1]) ? 1 : 0);
@@ -2583,11 +2669,14 @@ function runSearch(q) {
   list.innerHTML = results.length === 0
     ? '<p style="color:var(--text3);font-size:13px">ไม่พบผลการค้นหา</p>'
     : results.map(([id,b]) => {
+      const requested = b.pendingChange || b;
+      const review = b.status === 'pending_review'
+        ? '<div style="color:#ff9840">' + escapeHtml('#' + b.externalBookingId + ' • ' + requested.type + ' • ' + requested.checkin + ' → ' + requested.checkout) + '</div>' : '';
       const live = isStayingToday(b);
       const badge = live ? `<span class="si-badge">${T('พักอยู่วันนี้')}</span>` : '';
       return `
       <div class="search-item${live ? ' is-today' : ''}" onclick="searchJump('${escapeHtml(id)}')">
-        <div class="si-name">${T('{0} — ห้อง {1}', escapeHtml(b.name), escapeHtml(b.room))}${badge}</div>
+        <div class="si-name">${T('{0} — ห้อง {1}', escapeHtml(b.name), escapeHtml(b.room))}${badge}</div>${review}
         <div class="si-detail">${escapeHtml(b.checkin)} → ${escapeHtml(b.checkout)} ${b.phone?'| 📞'+escapeHtml(b.phone):''} ${isAgodaBooking(b)?'| Agoda':(b.totalPrice?'| ฿'+Number(b.totalPrice).toLocaleString('en-US'):'')}${b.note ? '<br>📝 ' + escapeHtml(clip(b.note, 60)) : ''}</div>
       </div>`;
     }).join('');
