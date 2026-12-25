@@ -760,7 +760,9 @@
     <input type="text" id="searchInput" placeholder="ค้นหาชื่อ / เบอร์ / เลขห้อง / หมายเหตุ" oninput="onSearch(this.value)">
   </div>
   <button class="add-btn" onclick="openAddModal()">+ จอง</button>
-  <button class="nav-btn" onclick="openExportModal()" title="Export Excel (ไม่รวม Agoda)" style="font-size:13px;font-weight:600;color:#3ef99e">📊 Excel</button>
+  <button class="nav-btn" id="reportOpen" style="display:none;color:var(--accent);font-weight:600">รายงาน</button>
+  <button class="nav-btn" id="financeOpen" style="display:none">ยอด Agoda</button>
+  <button class="nav-btn" id="bookingExport" onclick="openExportModal()" title="Export Excel (ไม่รวม Agoda)" style="display:none;font-size:13px;font-weight:600;color:#3ef99e">📊 Excel</button>
   <button class="nav-btn" onclick="openHolidayModal()" title="จัดการวันหยุดนักขัตฤกษ์" style="font-size:13px;font-weight:600;color:var(--red)">📅 วันหยุด</button>
   <button class="nav-btn" onclick="openMemberModal()" title="ระบบสมาชิกสะสมแต้ม" style="font-size:13px;font-weight:600;color:var(--gold)">🎖 สมาชิก</button>
   <button class="nav-btn" onclick="openConfig()" title="ตั้งค่า Firebase" style="font-size:16px">⚙️</button>
@@ -888,6 +890,10 @@
     </div>
     <div class="form-row full">
       <div class="form-group">
+        <div id="paymentGroup" class="form-group" style="display:none">
+          <label for="paymentMethod">วิธีชำระค่าห้อง</label>
+          <select id="paymentMethod"><option value="">ไม่ระบุ</option><option value="cash">เงินสด</option><option value="transfer">โอน</option><option value="card">บัตร</option><option value="other">อื่น ๆ</option></select>
+        </div>
         <label>หมายเหตุ</label>
         <textarea id="f_note" placeholder="มัดจำครึ่งหนึ่ง, ขอที่นอนเสริม, จัดHBD,  ฯลฯ"></textarea>
       </div>
@@ -901,7 +907,7 @@
 
     <div class="form-actions">
       <button class="btn-save" onclick="saveBooking()">💾 บันทึก</button>
-      <button class="btn-delete" id="btnDelete" onclick="deleteBooking()" style="display:none">🗑</button>
+      <button class="btn-delete" id="btnDelete" onclick="deleteBooking()" style="display:none">ยกเลิกจอง</button>
       <button class="nav-btn" id="btnPostpone" onclick="postponeBooking()" style="display:none;color:var(--orange);font-weight:600">📅 เลื่อนวันพัก</button>
       <button class="btn-cancel" onclick="closeModal()">ยกเลิก</button>
     </div>
@@ -1004,14 +1010,30 @@
 <!-- SheetJS for Excel export -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 
+<dialog id="finance" style="margin:auto;width:min(410px,94vw);padding:24px;border:0;border-radius:16px;box-shadow:0 8px 60px #14234855">
+  <button type="button" style="float:right" class="nav-btn" onclick="this.closest('dialog').close()">ปิด</button>
+  <h3>รายรับ Agoda รายเดือน</h3>
+  <form id="agodaMonth" class="form-group" style="display:grid;gap:10px;margin-top:18px">
+    <label for="agodaPeriod">เดือนของรายงาน</label>
+    <input id="agodaPeriod" type="month" required pattern="[0-9]{4}-(0[1-9]|1[0-2])">
+    <output id="agodaState" style="color:#924000" aria-live="polite"></output>
+    <label for="agodaAmount">ยอด Agoda ทั้งเดือน (บาท)</label>
+    <input id="agodaAmount" type="number" min="0" step=".01" required>
+    <label for="agodaBasis">ยอดตามรายงาน</label>
+    <select id="agodaBasis"><option value="unknown">ยังไม่ระบุ</option><option value="gross">ก่อนหักคอมมิชชัน</option><option value="net">หลังหักคอมมิชชัน</option></select>
+    <label for="agodaCommission">คอมมิชชัน (บาท) · เว้นว่างถ้าไม่ทราบ</label>
+    <input id="agodaCommission" type="number" min="0" step=".01">
+    <button id="agodaSave" class="btn-save" type="submit">บันทึกยอด Agoda</button>
+  </form>
+</dialog>
 <!-- Firebase SDK -->
 <script type="module">
 import { initializeApp, deleteApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getDatabase, ref, set, remove, onValue, push, update
+  connectDatabaseEmulator, getDatabase, ref, set, remove, onValue, push, update, get, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import {
-  getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+  connectAuthEmulator, getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 // แปลงการจองสีส้มเดือน 7/2026 ที่ยังไม่ถูกตั้งเป็น Agoda จริง (รันครั้งเดียว)
 window.migrateJulyAgodaColor = function() {
@@ -1214,7 +1236,7 @@ const MY = {
   '💾 บันทึก': '💾 သိမ်းမည်',
   '📅 เลื่อนวันพัก': '📅 တည်းခိုရက်ရွှေ့ရန်',
   'ยกเลิก': 'မလုပ်တော့ပါ',
-  'ยืนยันลบการจองนี้?': 'ဤကြိုတင်မှာယူမှုကို ဖျက်မည်မှာ သေချာပါသလား?',
+  'ยืนยันยกเลิกการจองและคืนแต้ม?': 'ကြိုတင်မှာယူမှုကို ပယ်ဖျက်ပြီး အမှတ်များ ပြန်ပေးမည်လား?',
   'เลื่อนวันพักนี้จะไม่นับแต้มสะสมสำหรับการเข้าพักครั้งนี้ (แต้มที่เคยได้จากการจองนี้ ถ้ามี จะถูกหักคืน) ระบบจะดำเนินการตอนกด "บันทึก" เท่านั้น ดำเนินการต่อ?':
     'ရက်ရွှေ့လျှင် ဤတည်းခိုမှုအတွက် စုဆောင်းအမှတ် မရတော့ပါ (ယခင်ရခဲ့သော အမှတ်ရှိလျှင် ပြန်နှုတ်မည်)။ "သိမ်းမည်" နှိပ်မှသာ အကောင်အထည်ဖော်မည်။ ဆက်လုပ်မလား?',
 
@@ -1307,7 +1329,8 @@ const MY = {
   '⚠️ แต้มหรือเบอร์เปลี่ยนไป ยกเลิกส่วนลดแล้ว กรุณากดแลกใหม่': '⚠️ အမှတ် သို့မဟုတ် ဖုန်းနံပါတ် ပြောင်းသွားသဖြင့် လျှော့စျေးပယ်ဖျက်ပြီး၊ ထပ်မံလဲပါ',
   '✅ อัพเดตการจองแล้ว': '✅ ကြိုတင်မှာယူမှု ပြင်ပြီးပါပြီ',
   '✅ บันทึกการจองแล้ว': '✅ ကြိုတင်မှာယူမှု သိမ်းပြီးပါပြီ',
-  '🗑 ลบการจองแล้ว': '🗑 ကြိုတင်မှာယူမှု ဖျက်ပြီးပါပြီ',
+  'ยกเลิกจอง': 'ပယ်ဖျက်မည်',
+  'ยกเลิกการจองแล้ว': 'ကြိုတင်မှာယူမှုကို ပယ်ဖျက်ပြီးပါပြီ',
   'ไม่มีข้อมูลในช่วงที่เลือก': 'ရွေးထားသောကာလတွင် ဒေတာမရှိပါ',
   '⚠️ กรุณาเลือกช่วงวันที่': '⚠️ ရက်စွဲအပိုင်းအခြား ရွေးပါ',
   '⚠️ วันเริ่มต้องไม่เกินวันสิ้นสุด': '⚠️ စတင်ရက်သည် ဆုံးရက်ထက် မကျော်ရ',
@@ -1437,6 +1460,7 @@ let db = null;
 let firebaseApp = null;
 let bookings = {}; // id -> booking obj
 let holidays = {}; // 'YYYY-MM-DD' -> name
+let memberDataReady = false;
 let members = {};        // phone (normalize แล้ว) -> {phone, name, ledger, createdAt, updatedAt}
 let appliedDiscount = 0;        // ส่วนลดที่ใช้ในฟอร์มปัจจุบัน (0 / 500 / 1100 / 1600)
 let editingDiscount = 0;
@@ -1497,7 +1521,9 @@ window.openConfig = function() {
 // ──────────────────────────────────────────────
 let auth = null;
 
+const localDemo = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 async function initFirebase(cfg) {
+  if (localDemo) cfg = {projectId:'demo-z2',apiKey:'demo-z2',databaseURL:'https://demo-z2-default-rtdb.firebaseio.com'};
   document.getElementById('loadingOverlay').style.display = 'flex';
   try {
     if (firebaseApp) {
@@ -1508,9 +1534,20 @@ async function initFirebase(cfg) {
     firebaseApp = initializeApp(cfg, 'hotel-booking');
     db = getDatabase(firebaseApp);
     auth = getAuth(firebaseApp);
+    if (localDemo) {
+      connectDatabaseEmulator(db, '127.0.0.1', 9000);
+      connectAuthEmulator(auth, 'http://127.0.0.1:9099');
+      document.title = '[DEMO] ' + document.title;
+    }
 
     onAuthStateChanged(auth, (user) => {
       document.getElementById('loadingOverlay').style.display = 'none';
+      memberDataReady = false;
+      if (adminUnsub) adminUnsub();
+      if (financeUnsub) financeUnsub();
+      financeAllowed = false;
+      isAdmin = false;
+      resetFinance();
       if (user) {
         document.getElementById('loginScreen').style.display = 'none';
         subscribeBookings();
@@ -1589,6 +1626,15 @@ window.checkAgoda = function() {
 
 window.reviewAgoda = () => runSearch('Agoda', true);
 
+function openRequestedBooking() {
+    if (!isAdmin) return;
+    const requestedId = new URLSearchParams(location.search).get('booking');
+    if (requestedId && Object.hasOwn(bookings, requestedId)) {
+      history.replaceState(null, '', location.pathname);
+      window.openEditModal({stopPropagation(){}}, requestedId);
+    }
+}
+
 function subscribeBookings() {
   if (stopSettings) stopSettings();
   room101Open = false;
@@ -1603,6 +1649,7 @@ function subscribeBookings() {
 
   onValue(bookingsRef, (snapshot) => {
     bookings = Object.fromEntries(Object.entries(snapshot.val() || {}).filter(([,b]) => b.status !== 'cancelled'));
+    openRequestedBooking();
     const pending = Object.values(bookings).filter(b => b.status === 'pending_review').length;
     const review = document.getElementById('reviews');
     review.style.display = pending ? 'inline-block' : 'none';
@@ -1727,21 +1774,128 @@ function normalizePhone(p) {
 function subscribeMembers() {
   onValue(ref(db, 'members'), (snap) => {
     members = snap.val() || {};
+    memberDataReady = true;
     if (document.getElementById('memberOverlay').classList.contains('show')) renderMemberList();
     checkMemberStatus();
-  }, (err) => showToast('❌ โหลดข้อมูลสมาชิกไม่สำเร็จ: ' + err.message));
+  }, (err) => { memberDataReady = false; showToast('❌ โหลดข้อมูลสมาชิกไม่สำเร็จ: ' + err.message); });
 }
 
 let isAdmin = false;
-let adminUnsub = null;
+let adminUnsub = null, financeUnsub = null, financeAllowed = false;
+const financeDialog = document.getElementById('finance');
+const financeOpen = document.getElementById('financeOpen');
+const reportOpen = document.getElementById('reportOpen');
+reportOpen.onclick = () => {
+  if (financeAllowed) location.href = './report.html?month=' + currentYear + '-' + String(currentMonth+1).padStart(2,'0');
+};
+const paymentSelect = document.getElementById('paymentMethod');
+const period = document.getElementById('agodaPeriod');
+const amountInput = document.getElementById('agodaAmount');
+const commissionInput = document.getElementById('agodaCommission');
+const basisInput = document.getElementById('agodaBasis');
+const monthState = document.getElementById('agodaState');
+const monthSave = document.getElementById('agodaSave');
+let monthRequest = 0, paymentRequest = 0, initialPayment = '';
+
+function resetFinance() {
+  ++monthRequest;
+  ++paymentRequest;
+  financeDialog.close();
+  period.form.reset();
+  monthState.textContent = '';
+  document.getElementById('bookingExport').style.display = financeAllowed ? 'inline-block' : 'none';
+  reportOpen.style.display = financeAllowed ? "inline-block" : "none";
+  financeOpen.style.display = financeAllowed ? 'inline-block' : 'none';
+  paymentSelect.value = initialPayment = '';
+  document.getElementById('paymentGroup').style.display = 'none';
+}
+
+async function selectPayment(id) {
+  const request = ++paymentRequest;
+  paymentSelect.value = initialPayment = '';
+  document.getElementById('paymentGroup').style.display = financeAllowed ? 'flex' : 'none';
+  paymentSelect.disabled = !!id;
+  if (!financeAllowed || !id) return;
+  try {
+    const snap = await get(ref(db, 'bookingFinance/' + id + '/paymentMethod'));
+    if (request !== paymentRequest) return;
+    paymentSelect.value = initialPayment = snap.val() ?? '';
+    paymentSelect.disabled = false;
+  } catch {
+    if (request === paymentRequest) showToast('โหลดวิธีชำระเงินไม่สำเร็จ');
+  }
+}
+
+function savePayment(updates, id) {
+  if (financeAllowed && !paymentSelect.disabled && initialPayment !== paymentSelect.value) {
+    updates['bookingFinance/' + id + '/paymentMethod'] = paymentSelect.value || null;
+  }
+}
+
+function lockMonth(locked) {
+  for (const field of [amountInput, commissionInput, basisInput, monthSave]) field.disabled = locked;
+}
+
+async function loadMonth() {
+  const request = ++monthRequest;
+  lockMonth(true);
+  amountInput.value = commissionInput.value = '';
+  basisInput.value = 'unknown';
+  monthState.textContent = 'กรุณาเลือกเดือน';
+  if (!financeAllowed || !period.validity.valid) return;
+  monthState.textContent = 'กำลังโหลด…';
+  try {
+    const row = (await get(ref(db, 'monthlyAgoda/' + period.value))).val();
+    if (request !== monthRequest) return;
+    amountInput.value = row?.amount ?? '';
+    commissionInput.value = row?.agodaCommission ?? '';
+    basisInput.value = row?.basis ?? 'unknown';
+    monthState.textContent = row ? 'บันทึกอีกครั้งเพื่อแทนที่ยอดเดิม' : 'ยังไม่ได้ระบุยอด Agoda เดือนนี้';
+    lockMonth(false);
+  } catch {
+    if (request === monthRequest) monthState.textContent = 'โหลดข้อมูลไม่สำเร็จ';
+  }
+}
+financeOpen.onclick = () => {
+  if (!financeAllowed) return;
+  period.value = currentYear + '-' + String(currentMonth + 1).padStart(2, '0');
+  financeDialog.showModal();
+  loadMonth();
+};
+period.oninput = loadMonth;
+period.form.onsubmit = async event => {
+  event.preventDefault();
+  if (!financeAllowed || monthSave.disabled) return;
+  const request = ++monthRequest;
+  const row = {amount:amountInput.valueAsNumber, basis:basisInput.value};
+  if (commissionInput.value !== '') row.agodaCommission = commissionInput.valueAsNumber;
+  lockMonth(true);
+  try {
+    await set(ref(db, 'monthlyAgoda/' + period.value), row);
+    if (request === monthRequest) monthState.textContent = 'บันทึกยอดรายเดือนแล้ว';
+  } catch {
+    if (request === monthRequest) monthState.textContent = 'บันทึกไม่สำเร็จ';
+  } finally {
+    if (request === monthRequest) lockMonth(false);
+  }
+};
+
 
 function subscribeAdminStatus(uid) {
   if (adminUnsub) adminUnsub();
   adminUnsub = onValue(ref(db, 'admins/' + uid), (snap) => {
     isAdmin = snap.val() === true;
+    if (financeUnsub) financeUnsub();
+    financeAllowed = false;
+    if (isAdmin) financeUnsub = onValue(ref(db,'financeUsers/'+uid), value => {
+      financeAllowed = value.val() === true && isAdmin;
+      resetFinance();
+    }, () => {financeAllowed=false;resetFinance()});
+    resetFinance();
+    openRequestedBooking();
     refreshSwitch();
     if (document.getElementById('memberOverlay').classList.contains('show')) renderMemberList();
-  }, () => { isAdmin = false; refreshSwitch(); });
+  }, () => { isAdmin = false; financeAllowed=false; resetFinance(); refreshSwitch(); });
 }
 
 // คำนวณแต้มที่ใช้แลกได้จริง ณ ตอนนี้ + แต้มที่ยังรอครบ 1 วันหลัง check-out (จาก ledger)
@@ -2273,6 +2427,7 @@ window.openAddModal = function(roomNum, iso) {
   selectedColor = roomNum && ROOM_MAP[roomNum] ? ROOM_MAP[roomNum].color : BOOKING_COLORS[0];
   renderColorSwatches();
   updateRoomType();
+  selectPayment(null);
   document.getElementById('f_extrabed').value = 0;
   document.getElementById('f_price').value = 'auto';
   document.getElementById('f_flat').value = '';
@@ -2311,6 +2466,7 @@ window.openEditModal = function(e, id) {
   updateRoomType();
   const priceMode = b.priceMode || (isAgodaBooking(b) ? 'agoda' : 'auto');
   document.getElementById('f_price').value = priceMode;
+  selectPayment(editingId);
   document.getElementById('f_extrabed').value = b.extrabed || 0;
   document.getElementById('f_flat').value = priceMode === 'flat' ? (b.roomTotal || '') : '';
   const b2 = bookings[id];
@@ -2616,6 +2772,7 @@ window.saveBooking = function() {
         data.pendingChange = null;
       }
     }
+    savePayment(updates, editingId);
     updates['bookings/' + editingId] = { ...old, ...data };
 
     update(ref(db), updates)
@@ -2625,6 +2782,7 @@ window.saveBooking = function() {
     data.createdAt = Date.now();
     const newId = push(ref(db, 'bookings')).key;          // สร้าง updates ของ ledger (earn/redeem) เพื่อรวมไปเขียนพร้อม booking — ไม่เขียน DB เอง
     const updates = {};
+    savePayment(updates, newId);
     updates['bookings/' + newId] = data;
     Object.assign(updates, buildPointUpdates(
       phone, isAgoda, roomTotal, appliedDiscount, appliedRedeemPoints, checkout, newId
@@ -2641,17 +2799,21 @@ window.saveBooking = function() {
 
 window.deleteBooking = function() {
   if (!editingId || !db) return;
-  if (!confirm('ยืนยันลบการจองนี้?')) return;
+  if (!memberDataReady) return showToast('กรุณารอข้อมูลสมาชิกก่อนยกเลิกการจอง');
+  if (!confirm('ยืนยันยกเลิกการจองและคืนแต้ม?')) return;
 
   const bookingId = editingId;
   const b = bookings[bookingId];
   if (!b) return;
 
-  const updates = buildVoidUpdates(bookingId, b.phone, 'ลบการจอง', true);
-  updates['bookings/' + bookingId] = null;
+  const updates = buildVoidUpdates(bookingId, b.phone, 'ยกเลิกการจอง', true);
+  const path = 'bookings/' + bookingId;
+  updates[path + '/status'] = 'cancelled';
+  updates[path + '/cancelledAt'] = serverTimestamp();
+  updates[path + '/updatedAt'] = serverTimestamp();
 
   update(ref(db), updates)
-    .then(() => { showToast('🗑 ลบการจองแล้ว'); closeModal(); })
+    .then(() => { showToast('ยกเลิกการจองแล้ว'); closeModal(); })
     .catch(e => showToast('❌ ' + e.message));
 };
 
@@ -2744,6 +2906,7 @@ window.closeSearchPanel = function() {
 // ──────────────────────────────────────────────
 
 window.openExportModal = function() {
+  if (!financeAllowed) return;
   if (!db) { showToast('❌ ยังไม่ได้เชื่อมต่อ Firebase'); return; }
   // default = เดือนที่กำลังดูอยู่ (วันที่ 1 ถึงสิ้นเดือน)
   const lastDay = daysInMonth(currentYear, currentMonth);
@@ -2760,6 +2923,7 @@ window.closeExportModal = function() {
 // EXPORT EXCEL (รวม Agoda แยกไว้ด้านล่าง, ไม่มีคอลัมน์ VAT)
 // ──────────────────────────────────────────────
 window.openExportModal = function() {
+  if (!financeAllowed) return;
   if (!db) { showToast('❌ ยังไม่ได้เชื่อมต่อ Firebase'); return; }
   // ค่าเริ่มต้น = เดือนที่กำลังดู (วันที่ 1 ถึงสิ้นเดือน)
   const lastDay = daysInMonth(currentYear, currentMonth);
@@ -2773,6 +2937,7 @@ window.closeExportModal = function() {
 };
 
 window.exportExcel = function() {
+  if (!financeAllowed) return;
   if (!db) { showToast('❌ ยังไม่ได้เชื่อมต่อ Firebase'); return; }
   if (typeof XLSX === 'undefined') { showToast('❌ โหลดไลบรารี Excel ไม่สำเร็จ'); return; }
 
@@ -2804,10 +2969,11 @@ window.exportExcel = function() {
     const wkdy   = (b.weekdayNights != null) ? b.weekdayNights : s.weekdayNights;
     const wknd   = (b.peakNights != null) ? b.peakNights : s.peakNights;
     const extrabedTotal = (Number(b.extrabed) || 0) * nights;
-    const roomTotal = Number(b.roomTotal) || s.roomTotal;
-    const total  = Number(b.totalPrice) || (roomTotal + extrabedTotal);
-    const vat    = +( roomTotal - ( roomTotal * 100 / 107 ) ).toFixed(2);   // คิด VAT จากค่าห้องอย่างเดียว ไม่รวมที่นอนเสริม
-    const grand  = +( roomTotal - vat ).toFixed(2);
+    const roomTotal = b.roomTotal != null ? Number(b.roomTotal) :
+      b.totalPrice != null ? Number(b.totalPrice) + Number(b.discount || 0) - extrabedTotal : null;
+    const total  = b.totalPrice != null ? Number(b.totalPrice) : roomTotal == null ? null : Math.max(0, roomTotal + extrabedTotal - Number(b.discount || 0));
+    const vat    = roomTotal == null ? null : +( roomTotal - ( roomTotal * 100 / 107 ) ).toFixed(2);   // คิด VAT จากค่าห้องอย่างเดียว ไม่รวมที่นอนเสริม
+    const grand  = roomTotal == null ? null : +( roomTotal - vat ).toFixed(2);
     const depoM  = b.depositMethod === 'cash' ? 'เงินสด'
                  : b.depositMethod === 'transfer' ? 'โอน' : '';
     return {
@@ -2824,13 +2990,13 @@ window.exportExcel = function() {
       'ที่นอนเสริม'  : ag ? '' : extrabedTotal,
       'ราคารวม'      : ag ? 'Agoda' : total,
       'VAT 7%'       : ag ? '' : vat,
-      'ราคาห้อง'  : ag ? 'Agoda' : grand,
+      'ค่าห้องก่อน VAT' : ag ? 'Agoda' : grand,
       'ประกัน'       : b.deposit ? Number(b.deposit) : '',
       'วิธีชำระประกัน': depoM,
     };
   };
 
-  const header = ['วัน','เลขห้อง','ประเภทห้อง','ชื่อผู้พัก','Check-in','Check-out','จำนวนคืน','คืนธรรมดา','คืนวันหยุด','ค่าห้อง','ที่นอนเสริม','ราคารวม','VAT 7%','ราคารวม+VAT','ประกัน','วิธีชำระประกัน'];
+  const header = ['วัน','เลขห้อง','ประเภทห้อง','ชื่อผู้พัก','Check-in','Check-out','จำนวนคืน','คืนธรรมดา','คืนวันหยุด','ค่าห้อง','ที่นอนเสริม','ราคารวม','VAT 7%','ค่าห้องก่อน VAT','ประกัน','วิธีชำระประกัน'];
   const rows = normal.map(toRow);
   if (agoda.length) {
     rows.push({});                                   // แถวว่างคั่น
@@ -2840,7 +3006,7 @@ window.exportExcel = function() {
 
   const ws = XLSX.utils.json_to_sheet(rows, { header });
   ws['!cols'] = [
-    {wch:9},{wch:8},{wch:18},{wch:22},{wch:12},{wch:12},{wch:8},{wch:9},{wch:9},{wch:10},{wch:11},{wch:12},{wch:10},{wch:13},{wch:8},{wch:14}
+    {wch:9},{wch:8},{wch:18},{wch:22},{wch:12},{wch:12},{wch:8},{wch:9},{wch:9},{wch:10},{wch:11},{wch:12},{wch:10},{wch:22},{wch:8},{wch:20}
   ];
 
   const wb = XLSX.utils.book_new();
@@ -2872,7 +3038,7 @@ window.showToast = function(msg) {
   currentMonth = now.getMonth();
 
   const cfg = loadConfig();
-  if (cfg && cfg.apiKey && cfg.databaseURL) {
+  if (localDemo || (cfg && cfg.apiKey && cfg.databaseURL)) {
     document.getElementById('configScreen').style.display = 'none';
     initFirebase(cfg);
   }

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>รายงานประจำเดือน · Z2 Boutique</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="./report.css">
+</head>
+<body>
+<section id="gate">
+  <div class="login card">
+    <div class="logo"><b>Z2</b> BOUTIQUE</div>
+    <h1>รายงานประจำเดือน</h1><p id="status" role="status">กำลังตรวจสอบสิทธิ์…</p>
+    <form id="login" hidden>
+      <label>อีเมล<input type="email" name="email" required autocomplete="username"></label>
+      <label>รหัสผ่าน<input type="password" name="password" required autocomplete="current-password"></label>
+      <button class="primary">เข้าสู่ระบบ</button>
+    </form>
+    <button id="switchUser" hidden>เปลี่ยนบัญชี</button>
+    <a href="./index.html">กลับไปที่ปฏิทิน</a>
+  </div>
+</section>
+<div id="app" hidden>
+  <aside>
+    <div class="logo"><b>Z2</b> BOUTIQUE</div>
+    <nav aria-label="เมนูรายงาน" id="nav"></nav>
+    <svg class="hotel" viewBox="0 0 224 182" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1" aria-hidden="true">
+      <defs>
+        <g id="floor"><path d="M0 0h96v4H0zM4 4v19m88-19v19"/>
+          <path id="window" d="M10 21V8h13v13m-6-13v12M9 16h15"/>
+          <use href="#window" x="22"/><use href="#window" x="44"/><use href="#window" x="66"/>
+        </g>
+        <g id="tree"><path d="M0 0q-3-37 4-62Q0-31 4 0M4-62q-15-10-26 7 17-9 26-7-16 1-16 18 7-12 16-18 14 2 17 15-9-9-17-15Q17-77 29-61 17-65 4-62q3-17 14-18-7 5-14 18-3-16-17-16 10 6 17 16"/></g>
+      </defs>
+      <path d="M-1 171h227M5 176h213M46 162h132M50 167h124M24 170v-4h16v-5h12m122 5h28v4"/>
+      <path d="M65 29h94v6H65zM80 29v-6h16V11h32v12h16v6M59 35h106v5H59z"/>
+      <g color="#ebc389"><text x="112" y="25" font-family="Georgia" font-size="14" text-anchor="middle" stroke="none" fill="currentColor">Z2</text></g>
+      <use href="#floor" x="64" y="40"/><use href="#floor" x="64" y="63"/><use href="#floor" x="64" y="86"/><use href="#floor" x="64" y="109"/>
+      <path d="M61 132h102v5H61zM66 137v25h92v-25M97 162v-18h30v18m-15-18v18m-23-21h46l-5-4H94zM74 142h14v15H74zm62 0h14v15h-14z"/>
+      <path d="M52 163V61h12m-11 7h11m-11 22h11m-11 22h11m-11 22h11m96-73h12v102m-12-95h12m-12 22h12m-12 22h12m-12 22h12"/>
+      <use href="#tree" transform="translate(26 165) scale(.94)"/><use href="#tree" transform="translate(201 165) scale(-1.1 1.1)"/>
+      <path d="M31 56q3-4 7 0 5-10 11 0h4m127-14q5-9 13-2 7-10 13 2zM5 65h32m148-17h38"/>
+    </svg>
+    <div class="bottom">
+      <a href="./index.html" class="back" aria-label="ปฏิทินการจอง"><i data-i="calendar"></i>ปฏิทินการจอง<i data-i="exit"></i></a>
+      <div class="account"><span class="avatar"><i data-i="user"></i></span><div>ผู้ดูแลระบบ<small id="env">Z2 Boutique</small></div><button id="logout" title="ออกจากระบบ" aria-label="ออกจากระบบ"><i data-i="logout"></i></button></div>
+    </div>
+  </aside>
+  <main>
+    <header>
+      <div><h1 id="title"></h1><div class="sub"><span id="mode"></span><span id="caption">Z2 Boutique Hotel</span></div></div>
+      <div class="controls">
+        <div class="month"><button id="prev" aria-label="เดือนก่อน"><i data-i="left"></i></button>
+          <button id="period"><i data-i="calendar"></i><span id="monthText"></span></button>
+          <button id="next" aria-label="เดือนถัดไป"><i data-i="right"></i></button></div>
+        <button class="primary" id="addExpense"><i data-i="plus"></i>เพิ่มค่าใช้จ่าย</button>
+      </div>
+    </header>
+    <div id="content"></div>
+  </main>
+</div>
+<dialog id="picker"><div class="head"><button id="yearBack" aria-label="ปีก่อน"><i data-i="left"></i></button><h2 id="year"></h2><button id="yearNext" aria-label="ปีถัดไป"><i data-i="right"></i></button></div>
+  <div id="months"></div><div class="head"><button id="today">เดือนปัจจุบัน</button><button data-close>ปิด</button></div></dialog>
+<dialog id="editor" aria-labelledby="editorTitle">
+  <div class="head"><h2 id="editorTitle"></h2><button aria-label="ปิด" data-close><i data-i="close"></i></button></div>
+  <form id="entry"><div id="fields"></div><p class="error" id="problem" role="alert"></p>
+    <footer><button type="button" data-close>ยกเลิก</button><button class="primary" id="save">บันทึก</button></footer>
+  </form>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="./dashboard.js"></script>
+</body></html>
