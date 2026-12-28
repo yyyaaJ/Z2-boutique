@@ -62,7 +62,39 @@
   }
   .topbar h1 span { color: var(--text2); font-weight: 400; }
 
-  .nav-btns { display: flex; gap: 4px; }
+  .calendar-switch, .date-nav { display: flex; align-items: center; gap: 4px; }
+  .date-nav[hidden], .day-view[hidden] { display: none; }
+  .calendar-switch {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 2px;
+    border-radius: 8px;
+  }
+  .calendar-switch button {
+    padding: 4px 12px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text2);
+    cursor: pointer;
+  }
+  .calendar-switch button[aria-pressed="true"] {
+    color: #214fb5;
+    background: white;
+    box-shadow: 0 1px 3px #1a355626;
+  }
+  #dayPicker {
+    min-width: 0;
+    padding: 5px;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: white;
+    font-size: 14px;
+  }
   .nav-btn {
     background: var(--surface2);
     border: 1px solid var(--border);
@@ -236,12 +268,95 @@
     -webkit-overflow-scrolling: touch;
   }
 
+  /* Day view */
+  .day-view { height: 100%; display: flex; flex-direction: column; }
+  .day-summary, .day-counts, .day-counts span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .day-summary {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .day-summary time { font-size: 16px; font-weight: 700; }
+  .day-counts { flex-wrap: wrap; font-size: 13px; }
+  .day-counts span { background: var(--surface); border-radius: 6px; padding: 3px 10px; }
+  .day-counts b { font-size: 16px; font-variant-numeric: tabular-nums; }
+  .day-counts .booked-count { background: #eaf0ff; color: #214fb5; }
+  .day-counts .empty-count { background: #e5f6ed; color: #166240; }
+  .day-rooms { overflow: auto; padding: 0 16px 20px; }
+  .day-rooms h2 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+    margin: 14px 0 7px;
+  }
+  .day-rooms h2::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .day-bank {
+    display: grid;
+    grid-template-columns: repeat(var(--rooms), minmax(0, 1fr));
+    gap: 8px;
+  }
+  .day-bank + .day-bank { margin-top: 8px; }
+  .day-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 9px 10px;
+    min-width: 0;
+    text-align: left;
+    font: inherit;
+    line-height: 1.35;
+    color: var(--text);
+    background: white;
+    border: 1px solid #64748b;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .day-tile strong { font: 700 22px/1.1 'IBM Plex Mono', monospace; }
+  .day-tile small { font-size: 11px; overflow-wrap: anywhere; }
+  .day-tile span { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; margin-top: auto; }
+  .day-tile.empty { border: 1px dashed #9ca6b5; background: #fafbfd; }
+  .day-tile.empty span { color: var(--text2); font-weight: 400; }
+  .day-tile:disabled {
+    background: var(--surface2);
+    border-color: var(--border);
+    color: var(--text2);
+    cursor: not-allowed;
+  }
+  .day-tile:enabled:hover, .day-tile:focus-visible { outline: 2px solid var(--accent); }
+  @media (max-width: 980px) {
+    .day-bank { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+  }
+  @media (max-width: 600px) {
+    .topbar { padding: 6px 10px; gap: 6px; }
+    .day-summary { padding: 6px 10px; gap: 4px; }
+    .day-summary time { font-size: 14px; }
+    .day-counts { font-size: 12px; gap: 5px; }
+    .day-counts span { padding: 2px 6px; gap: 4px; }
+    .day-rooms { padding: 0 10px 16px; }
+    .day-bank { grid-template-columns: repeat(auto-fit, minmax(102px, 1fr)); gap: 6px; }
+    .day-tile { padding: 8px 6px; }
+    .date-nav .nav-btn, .calendar-switch button { min-height: 34px; }
+    #dayPicker { font-size: 16px; }
+  }
+  @media (orientation: landscape) and (max-height: 500px) {
+    .topbar { flex-wrap: nowrap; overflow-x: auto; padding: 5px 10px; }
+    .topbar > * { flex-shrink: 0; }
+    .topbar h1 { display: none; }
+    .day-summary { padding: 4px 10px; }
+  }
+
   .cal-table {
     border-collapse: collapse;
     min-width: max-content;
   }
 
-  /* Sticky room column */
+  /* Pin the room labels and both header corners to the scrolling grid. */
   .room-col {
     position: sticky;
     left: 0;
@@ -307,12 +422,8 @@
 
   /* Room row label */
   .room-label {
-    position: sticky;
-    left: 0;
-    z-index: 10;
-    background: var(--surface);
-    border-right: 2px solid var(--border);
     border-bottom: 1px solid var(--border);
+    box-shadow: inset 3px 0 var(--room-color);
     padding: 6px 10px;
     vertical-align: middle;
     white-space: nowrap;
@@ -320,6 +431,13 @@
     cursor: pointer;
     transition: background .12s;
   }
+  .room-col.room-right {
+    left: auto;
+    right: 0;
+    border-left: 2px solid var(--border);
+    border-right: none;
+  }
+  .room-label.room-right { box-shadow: inset -3px 0 var(--room-color); }
   .room-label:hover { background: var(--surface2); }
   .room-label .rl-num {
     font-size: 13px;
@@ -346,6 +464,8 @@
     height: auto !important;
   }
   .floor-sep .fs-label {
+    position: sticky;
+    left: 8px;
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 2px;
@@ -366,7 +486,24 @@
     vertical-align: top;
     overflow: visible;
   }
-  .day-cell:hover { background: rgba(79,124,255,.08); }
+  /* Tint the grid above the bars without changing status colors or hit targets. */
+  .cal-focus-room > td::after,
+  .cal-focus-date::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 7;
+    pointer-events: none;
+    background: rgba(48,111,235,.10);
+  }
+  .cal-focus-room > .room-label::after,
+  .date-header-cell.cal-focus-date::after {
+    background: rgba(48,111,235,.17);
+  }
+  .cal-focus-room > .cal-focus-date::after {
+    background: rgba(48,111,235,.14);
+    box-shadow: inset 0 0 0 2px rgba(32,89,200,.65);
+  }
   /* "วันนี้": box-shadow (ring) ไม่มีใครทับ → เห็นเสมอ; background ให้ weekend/holiday (มาทีหลัง) ชนะ */
   .day-cell.today-col { background: rgba(79,124,255,.10); box-shadow: inset 0 0 0 2px var(--accent); }
   .day-cell.weekend   { background: rgba(245,200,66,.20); }
@@ -412,7 +549,7 @@
     border: 1px solid rgba(0,0,0,.15);
     box-shadow: 0 1px 3px rgba(0,0,0,.18);
   }
-  .booking-bar:hover { filter: brightness(1.15); transform: scaleY(1.08); z-index: 15; }
+  .booking-bar:hover { transform: scaleY(1.08); z-index: 6; }
   .booking-bar .bb-name {
     font-size: 11px;
     font-weight: 600;
@@ -661,10 +798,13 @@
 
   @media (max-width: 480px) {
     :root {
-      --room-w: 90px;
+      --room-w: clamp(72px, 21vw, 90px);
       --cell-w: 36px;
       --cell-h: 36px;
     }
+    .room-label { padding: 2px 5px; }
+    .room-label .rl-num { line-height: 1; }
+    .room-label .rl-type { white-space: normal; line-height: 1.1; }
     .topbar h1 { font-size: 13px; }
     .month-label { font-size: 12px; min-width: 90px; }
   }
@@ -749,12 +889,22 @@
 <!-- Top Bar -->
 <div class="topbar">
   <h1>🏨 <span>Hotel</span> Booking</h1>
-  <div class="nav-btns">
+  <div class="calendar-switch">
+    <button id="monthButton" aria-pressed="true" aria-controls="calendarScroll">เดือน</button>
+    <button id="dayButton" aria-pressed="false" aria-controls="dayView">วัน</button>
+  </div>
+  <div class="date-nav" id="monthNav">
     <button class="nav-btn" onclick="shiftMonth(-1)">‹</button>
     <button class="nav-btn today-btn" onclick="goToday()">วันนี้</button>
     <button class="nav-btn" onclick="shiftMonth(1)">›</button>
+    <div class="month-label" id="monthLabel">— / —</div>
   </div>
-  <div class="month-label" id="monthLabel">— / —</div>
+  <div class="date-nav" id="dayNav" hidden>
+    <button class="nav-btn" id="dayPrev" title="วันก่อนหน้า">‹</button>
+    <input type="date" id="dayPicker" title="เลือกวันที่" required>
+    <button class="nav-btn" id="dayNext" title="วันถัดไป">›</button>
+    <button class="nav-btn today-btn" id="dayToday">วันนี้</button>
+  </div>
   <div class="search-wrap">
     <span class="search-icon">🔍</span>
     <input type="text" id="searchInput" placeholder="ค้นหาชื่อ / เบอร์ / เลขห้อง / หมายเหตุ" oninput="onSearch(this.value)">
@@ -806,6 +956,17 @@
       <tbody id="calBody"></tbody>
     </table>
   </div>
+  <section class="day-view" id="dayView" hidden>
+    <div class="day-summary" aria-live="polite">
+      <time id="dayLabel"></time>
+      <div class="day-counts">
+        <span class="booked-count">จองแล้ว <b id="dayBooked"></b></span>
+        <span class="empty-count">ว่าง <b id="dayEmpty"></b></span>
+        <span>ปิดจอง <b id="dayClosed"></b></span>
+      </div>
+    </div>
+    <div class="day-rooms" id="dayRooms"></div>
+  </section>
 </div>
 
 <!-- Booking Modal -->
@@ -1184,6 +1345,15 @@ function textColorFor(hex) {
 const MY = {
   // แถบบน / legend
   'วันนี้': 'ယနေ့',
+  'เดือน': 'လ',
+  'วัน': 'ရက်',
+  'วันก่อนหน้า': 'ယခင်ရက်',
+  'วันถัดไป': 'နောက်ရက်',
+  'เลือกวันที่': 'ရက်စွဲရွေးပါ',
+  'จองแล้ว': 'ကြိုတင်မှာပြီး',
+  'ว่าง': 'အားလပ်',
+  'ปิดจอง': 'ပိတ်ထား',
+  'อาคาร {0} · ชั้น {1}': 'အဆောင် {0} · အထပ် {1}',
   'ค้นหาชื่อ / เบอร์ / เลขห้อง / หมายเหตุ': 'အမည် / ဖုန်း / အခန်းနံပါတ် / မှတ်ချက် ရှာရန်',
   '+ จอง': '+ ကြိုတင်မှာ',
   'จัดการวันหยุดนักขัตฤกษ์': 'အများပြည်သူ အားလပ်ရက်များ စီမံရန်',
@@ -1364,7 +1534,7 @@ function clip(s, n) {
 }
 
 // ── แปลง DOM ──
-const I18N_SKIP = 'script,style,.booking-bar,.si-name,.si-detail,.hi-date';
+const I18N_SKIP = 'script,style,.booking-bar,.day-guest,.si-name,.si-detail,.hi-date';
 function translateTree(root) {
   if (LANG !== 'my' || !root) return;
 
@@ -2250,7 +2420,201 @@ function isoToDate(s) { const [y,m,d]=s.split('-'); return new Date(+y,+m-1,+d);
 // ──────────────────────────────────────────────
 // CALENDAR RENDER
 // ──────────────────────────────────────────────
+const dayAsUTC = iso => new Date(iso + 'T00:00:00Z');
+const bangkokDay = () => new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const calendarScroll = document.getElementById('calendarScroll');
+const calTable = document.getElementById('calTable');
+const phoneCalendar = matchMedia('(max-width: 600px), (orientation: landscape) and (pointer: coarse) and (max-height: 500px)');
+// Rebuild columns and booking widths when rotating a phone or resizing the window.
+for (const layout of [phoneCalendar, matchMedia('(max-width: 480px)')]) {
+  layout.addEventListener('change', () => {
+    if (calTable.tHead.rows.length) renderCalendar();
+  });
+}
+let focusRow = null, focusColumn = -1, mousePoint = null;
+
+function highlightCalendar(row, column) {
+  if (row !== focusRow) {
+    focusRow?.classList.remove('cal-focus-room');
+    row?.classList.add('cal-focus-room');
+    focusRow = row;
+  }
+  if (column === focusColumn) return;
+  for (const tr of calTable.rows) {
+    // The floor separators have a single spanning cell and no date cells.
+    tr.cells[focusColumn]?.classList.remove('cal-focus-date');
+    tr.cells[column]?.classList.add('cal-focus-date');
+  }
+  focusColumn = column;
+}
+
+function highlightAt(target, x) {
+  const cell = target?.closest('.day-cell, .room-label, .date-header-cell');
+  if (!cell || !calTable.contains(cell)) return highlightCalendar(null, -1);
+  const row = cell.closest('tbody tr');
+  let column = cell.classList.contains('room-label') ? -1 : cell.cellIndex;
+  if (target.closest('.booking-bar')) {
+    // A bar belongs to its first night. Use the actual scrolled date boundaries.
+    const date = Array.from(calTable.tHead.rows[0].cells).find(th => {
+      const rect = th.getBoundingClientRect();
+      return th.classList.contains('date-header-cell') && x >= rect.left && x < rect.right;
+    });
+    column = date?.cellIndex ?? -1;
+  }
+  highlightCalendar(row, column);
+}
+
+function trackCalendar(event) {
+  mousePoint = event.pointerType === 'touch' ? null : {x:event.clientX, y:event.clientY};
+  highlightAt(event.target, event.clientX);
+}
+function clearCalendarFocus() {
+  mousePoint = null;
+  highlightCalendar(null, -1);
+}
+function refreshCalendarFocus() {
+  if (mousePoint) highlightAt(document.elementFromPoint(mousePoint.x, mousePoint.y), mousePoint.x);
+}
+calendarScroll.addEventListener('pointermove', trackCalendar);
+calendarScroll.addEventListener('pointerdown', trackCalendar);
+calendarScroll.addEventListener('pointerleave', event => {
+  // Touch releases send pointerleave even when the user tapped inside the grid.
+  if (event.pointerType !== 'touch') clearCalendarFocus();
+});
+calendarScroll.addEventListener('pointercancel', clearCalendarFocus);
+calendarScroll.addEventListener('scroll', refreshCalendarFocus);
+window.addEventListener('resize', refreshCalendarFocus);
+window.addEventListener('blur', clearCalendarFocus);
+
+// The staff list uses number prefixes as "floor". Group those prefixes by
+// physical building and floor, matching the guest room map in web/app/model.ts.
+const dayGroups = [
+  { building: 1, floor: 1, prefixes: [5] },
+  { building: 1, floor: 2, prefixes: [6] },
+  { building: 2, floor: 1, prefixes: [1, 2] },
+  { building: 2, floor: 2, prefixes: [3, 4] }
+];
+const dayRooms = document.getElementById('dayRooms');
+const dayPicker = document.getElementById('dayPicker');
+const dayView = document.getElementById('dayView');
+const dayButton = document.getElementById('dayButton');
+const monthButton = document.getElementById('monthButton');
+let selectedDay = '';
+
+function selectDay(iso) {
+  const date = dayAsUTC(iso);
+  if (!Number.isFinite(date.getTime())) {
+    dayPicker.value = selectedDay;
+    return;
+  }
+  selectedDay = iso;
+  currentYear = date.getUTCFullYear();
+  currentMonth = date.getUTCMonth();
+  dayPicker.value = iso;
+  renderCalendar();
+}
+
+function shiftDay(delta) {
+  const date = dayAsUTC(selectedDay);
+  date.setUTCDate(date.getUTCDate() + delta);
+  selectDay(date.toISOString().slice(0, 10));
+}
+
+function setCalendarView(daily) {
+  if (daily === calendarScroll.hidden) return;
+  clearCalendarFocus();
+  monthButton.setAttribute('aria-pressed', String(!daily));
+  dayButton.setAttribute('aria-pressed', String(daily));
+  document.getElementById('monthNav').hidden = calendarScroll.hidden = daily;
+  document.getElementById('dayNav').hidden = dayView.hidden = !daily;
+  if (daily) {
+    document.getElementById('calBody').replaceChildren();
+    selectDay(bangkokDay());
+  } else {
+    dayRooms.replaceChildren();
+    renderCalendar();
+    const day = dayAsUTC(selectedDay).getUTCDate();
+    calTable.tHead.rows[0].cells[day].scrollIntoView({ inline:'center', block:'nearest' });
+  }
+}
+monthButton.onclick = () => setCalendarView(false);
+dayButton.onclick = () => setCalendarView(true);
+document.getElementById('dayPrev').onclick = () => shiftDay(-1);
+document.getElementById('dayNext').onclick = () => shiftDay(1);
+document.getElementById('dayToday').onclick = () => selectDay(bangkokDay());
+dayPicker.onchange = () => selectDay(dayPicker.value);
+
+function renderDay() {
+  const occupied = new Map();
+  for (const [id, b] of Object.entries(bookings)) {
+    if (b.room && b.checkin <= selectedDay && selectedDay < b.checkout) {
+      occupied.set(String(b.room), {id, booking:b});
+    }
+  }
+  const label = document.getElementById('dayLabel');
+  label.dateTime = selectedDay;
+  label.textContent = dayAsUTC(selectedDay).toLocaleDateString(LANG === 'my' ? 'my-MM' : 'th-TH',
+    { weekday:'long', day:'numeric', month:'long', year:'numeric', timeZone:'UTC' });
+
+  let booked = 0, empty = 0, closed = 0;
+  const fragment = document.createDocumentFragment();
+  for (const group of dayGroups) {
+    const heading = document.createElement('h2');
+    heading.textContent = T('อาคาร {0} · ชั้น {1}', group.building, group.floor);
+    fragment.append(heading);
+    for (const prefix of group.prefixes) {
+      const rooms = ROOMS.filter(room => room.floor === prefix);
+      const bank = document.createElement('div');
+      bank.className = 'day-bank';
+      bank.style.setProperty('--rooms', rooms.length);
+      for (const room of rooms) {
+        const entry = occupied.get(room.num);
+        const locked = room.num === "101" && !room101Open;
+        const tile = document.createElement('button');
+        tile.className = 'day-tile';
+        tile.dataset.room = room.num;
+        tile.innerHTML = `<strong>${room.num}</strong><small>${escapeHtml(room.type)}</small>`;
+        const status = document.createElement('span');
+        if (entry) {
+          booked++;
+          const b = entry.booking;
+          const color = b.color || room.color;
+          tile.style.backgroundColor = color;
+          tile.style.color = textColorFor(color);
+          tile.dataset.id = entry.id;
+          status.className = 'day-guest';
+          status.textContent = (locked ? '🔒 ' + T('ปิดจอง') + ' · ' : '') + bookingName(b);
+          tile.onclick = event => openEditModal(event, entry.id);
+        } else if (locked) {
+          closed++;
+          tile.disabled = true;
+          status.textContent = '🔒 ' + T('ปิดจอง');
+        } else {
+          empty++;
+          tile.classList.add('empty');
+          status.textContent = T('ว่าง');
+          tile.onclick = () => openAddModal(room.num, selectedDay);
+        }
+        tile.append(status);
+        bank.append(tile);
+      }
+      fragment.append(bank);
+    }
+  }
+  document.getElementById('dayBooked').textContent = booked;
+  document.getElementById('dayEmpty').textContent = empty;
+  document.getElementById('dayClosed').textContent = closed;
+  dayRooms.replaceChildren(fragment);
+}
+
+function bookingName(b) {
+  return (b.status === 'web_hold' ? '⏳ ' : b.status === 'slip_review' ? '🧾 ' : '') + (b.name || T('จองแล้ว'));
+}
+
 function renderCalendar() {
+  if (!dayView.hidden) return renderDay();
+  highlightCalendar(null, -1);
+  const showRightRooms = !phoneCalendar.matches;
   const today = new Date();
   const totalDays = daysInMonth(currentYear, currentMonth);
   const head = document.getElementById('calHead');
@@ -2265,7 +2629,7 @@ function renderCalendar() {
   }
 
   // HEAD
-  let headHtml = '<tr><th class="room-header-cell">ห้อง</th>';
+  let headHtml = '<tr><th class="room-header-cell room-col">ห้อง</th>';
   days.forEach(({d, iso, dow}) => {
     const isToday = iso === toISO(today.getFullYear(), today.getMonth(), today.getDate());
     const isWE = dow === 5 || dow === 6;
@@ -2275,6 +2639,7 @@ function renderCalendar() {
       <div class="dh-num">${d}</div>
     </th>`;
   });
+  if (showRightRooms) headHtml += '<th class="room-header-cell room-col room-right">ห้อง</th>';
   headHtml += '</tr>';
   head.innerHTML = headHtml;
 
@@ -2294,16 +2659,17 @@ function renderCalendar() {
   ROOMS.forEach(room => {
     if (room.floor !== lastFloor) {
       lastFloor = room.floor;
-      bodyHtml += `<tr class="floor-sep"><td colspan="${totalDays+1}"><span class="fs-label">${T('— ห้องเลข {0} —', room.floor)}</span></td></tr>`;
+      bodyHtml += `<tr class="floor-sep"><td colspan="${totalDays + (showRightRooms ? 2 : 1)}"><span class="fs-label">${T('— ห้องเลข {0} —', room.floor)}</span></td></tr>`;
     }
 
     bodyHtml += `<tr>`;
     const locked = room.num === "101" && !room101Open;
     const typeColor = TYPE_COLORS[room.type.startsWith('Deluxe ') ? 'Deluxe Room' : room.type] || 'var(--text)';
-    bodyHtml += `<td class="room-label room-col" onclick="openAddModal('${room.num}')" style="border-left:3px solid ${typeColor}">
+    const roomLabel = side => `<td class="room-label room-col ${side}" onclick="openAddModal('${room.num}')" style="--room-color:${typeColor}">
       <div class="rl-num" style="color:${typeColor}">${room.num}</div>
       <span class="rl-type" style="color:${typeColor};opacity:.7">${locked ? '🔒 ปิดจอง' : room.type}</span>
     </td>`;
+    bodyHtml += roomLabel('room-left');
 
     // For each day, check if a booking starts here and render
     // We'll render bars as absolutely positioned inside first day cell
@@ -2344,10 +2710,12 @@ function renderCalendar() {
         onclick="cellClick(event,'${room.num}','${iso}')">${cellContent}</td>`;
     });
 
+    if (showRightRooms) bodyHtml += roomLabel('room-right');
     bodyHtml += '</tr>';
   });
 
   body.innerHTML = bodyHtml;
+  refreshCalendarFocus();
   document.getElementById('monthLabel').textContent =
   `${String(currentMonth + 1).padStart(2, '0')}/${currentYear + 543}`;
 }
@@ -2412,7 +2780,7 @@ window.openAddModal = function(roomNum, iso) {
 
   // Dates (clamp วันไม่ให้เกินจำนวนวันของเดือนที่ดูอยู่ เช่น 31 ในเดือน ก.พ.)
   const defDay = Math.min(new Date().getDate(), daysInMonth(currentYear, currentMonth));
-  const t = iso || toISO(currentYear, currentMonth, defDay);
+  const t = iso || (!dayView.hidden ? selectedDay : toISO(currentYear, currentMonth, defDay));
   document.getElementById('f_checkin').value = t;
   // checkout = next day (construct via local date to avoid DST offset)
   const [cy, cm, cd] = t.split('-').map(Number);
@@ -2874,12 +3242,16 @@ window.searchJump = function(id) {
   const b = bookings[id];
   if (!b) return;
   closeSearchPanel();
-  const ci = isoToDate(b.checkin);
-  currentYear = ci.getFullYear();
-  currentMonth = ci.getMonth();
-  renderCalendar();
+  if (!dayView.hidden) {
+    selectDay(b.checkin);
+  } else {
+    const ci = isoToDate(b.checkin);
+    currentYear = ci.getFullYear();
+    currentMonth = ci.getMonth();
+    renderCalendar();
+  }
   setTimeout(() => {
-    const bar = document.querySelector(`.booking-bar[data-id="${id}"]`);
+    const bar = document.querySelector(`.booking-bar[data-id="${CSS.escape(id)}"], .day-tile[data-id="${CSS.escape(id)}"]`);
     if (bar) bar.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
     openEditModal({ stopPropagation: ()=>{} }, id);
   }, 150);
