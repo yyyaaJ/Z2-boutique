@@ -3224,14 +3224,19 @@ function runSearch(q, reviewOnly = false) {
     ? '<p style="color:var(--text3);font-size:13px">ไม่พบผลการค้นหา</p>'
     : results.map(([id,b]) => {
       const requested = b.pendingChange || b;
+      const bookingId = String(b.externalBookingId ?? '').trim();
+      const phone = String(b.phone ?? '').trim();
+      const contact = phone && phone !== bookingId ? ' | 📞 ' + escapeHtml(phone) : '';
+      const source = bookingId ? ' | Agoda Booking ID: ' + escapeHtml(bookingId)
+        : isAgodaBooking(b) ? ' | Agoda' : b.totalPrice ? ' | ฿' + Number(b.totalPrice).toLocaleString('en-US') : '';
       const review = b.status === 'pending_review'
-        ? '<div style="color:#ff9840">' + escapeHtml('#' + b.externalBookingId + ' • ' + requested.type + ' • ' + requested.checkin + ' → ' + requested.checkout) + '</div>' : '';
+        ? '<div style="color:#ff9840">' + escapeHtml(requested.type + ' • ' + requested.checkin + ' → ' + requested.checkout) + '</div>' : '';
       const live = isStayingToday(b);
       const badge = live ? `<span class="si-badge">${T('พักอยู่วันนี้')}</span>` : '';
       return `
       <div class="search-item${live ? ' is-today' : ''}" onclick="searchJump('${escapeHtml(id)}')">
         <div class="si-name">${T('{0} — ห้อง {1}', escapeHtml(b.name), escapeHtml(b.room))}${badge}</div>${review}
-        <div class="si-detail">${escapeHtml(b.checkin)} → ${escapeHtml(b.checkout)} ${b.phone?'| 📞'+escapeHtml(b.phone):''} ${isAgodaBooking(b)?'| Agoda':(b.totalPrice?'| ฿'+Number(b.totalPrice).toLocaleString('en-US'):'')}${b.note ? '<br>📝 ' + escapeHtml(clip(b.note, 60)) : ''}</div>
+        <div class="si-detail">${escapeHtml(b.checkin)} → ${escapeHtml(b.checkout)}${contact}${source}${b.note ? '<br>📝 ' + escapeHtml(clip(b.note, 60)) : ''}</div>
       </div>`;
     }).join('');
 
