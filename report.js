@@ -1,5 +1,5 @@
 // Pure monthly calculations. Public money values are THB. Internally use satang.
-import {ROOMS,prepareMonth} from './report-validation.js';
+import {ROOMS,prepareMonth,chargeShare} from './report-validation.js';
 export {ROOMS,validateMonth} from './report-validation.js';
 
 const baht = n => n == null ? null : n / 100;
@@ -39,12 +39,11 @@ export function monthlyReport(month, data={}) {
     }
     directNights += count;
     if (!price) continue;
-    // Round cumulative shares at each boundary so split months reconcile to the stay.
-    const share = n => Math.round(n*(last-from)/nights) - Math.round(n*(first-from)/nights);
-    direct += share(price.base-price.discount);
-    directVat += share(vat(price.base));
-    extras += price.extra*count;
-    discounts += share(price.discount);
+    const share=chargeShare({price,from,to,first,last});
+    direct += share.net;
+    directVat += share.vat;
+    extras += share.extra;
+    discounts += share.discount;
   }
   let fixed=0, variable=0, inputVat=0;
   for (const {amount,tax,costType} of costs) {

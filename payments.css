@@ -1,0 +1,39 @@
+#webPayments[hidden]{display:none!important}
+#webPayments{color:#03645b;border-color:#acd7d0;background:#e5f7f4;font-weight:700}
+#webPayments.pending{background:#fff1ca;color:#814400;border-color:#d49c3a}
+#webPayments.urgent{background:#a72825;color:white}
+#reviewPanel{width:min(930px,96vw);max-width:none;margin:auto;padding:0;border:0;border-radius:18px;max-height:94dvh;font:15px/1.5 Sarabun,sans-serif;color:#193a39;background:white;box-shadow:0 20px 90px #05262344}
+#reviewPanel::backdrop{background:#082c3270;backdrop-filter:blur(3px)}
+#reviewPanel header{display:flex;align-items:center;justify-content:space-between;font-size:20px;border-bottom:1px solid #dbe8e5;padding:12px 21px}
+#reviewPanel .rp-grid{display:grid;grid-template-columns:230px minmax(0,1fr);height:min(650px,74dvh)}
+#reviewPanel main,#reviewPanel nav{overflow:auto;overscroll-behavior:contain;padding:20px}
+#reviewPanel nav{background:#f1f7f5;padding:10px}
+#reviewPanel button,#reviewPanel input,#reviewPanel select{font:inherit;color:inherit;border:1px solid #cfdfdb;border-radius:9px;padding:8px 11px;background:white}
+#reviewPanel button{font-weight:600;cursor:pointer}
+#reviewPanel button:hover{border-color:#028379}
+#reviewPanel nav button{display:flex;flex-direction:column;width:100%;text-align:left;margin:5px 0;overflow-wrap:anywhere}
+#reviewPanel nav button[aria-current=true]{border-color:#008574;background:#dcf4ed}
+#reviewPanel nav span,#reviewPanel small{font-size:13px}
+#reviewPanel label{display:block;font-weight:600;margin:10px 0}
+#reviewPanel input:not([type=checkbox]),#reviewPanel select{display:block;width:100%;margin-top:5px;min-width:0;font-weight:400}
+#reviewPanel input[type=checkbox]{width:18px;height:18px;accent-color:#006960;vertical-align:middle}
+#reviewPanel .rp-pair{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+#reviewPanel .rp-save{width:100%;background:#006960;color:white;border:0;padding:12px}
+#reviewPanel p,#reviewPanel li,#reviewPanel [data-refunds]{font-size:14px;margin:5px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+#reviewPanel .rp-files{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+#reviewPanel .rp-files [data-latest=true]{background:#dcf4ed;border-color:#008574}
+#reviewPanel a{display:block;color:#006960;text-decoration:underline;padding:12px}
+#reviewPanel img{max-width:100%;height:auto;margin:auto;display:block}
+#reviewPanel .rp-label{color:#006960;font-weight:700}
+#reviewPanel .rp-red,#reviewPanel output{color:#a72d20;font-weight:650}
+#reviewPanel h2{font-size:21px}
+#reviewPanel details{margin:18px 0;cursor:pointer}
+#reviewPanel output{display:block;padding:9px 20px;min-height:38px;border-top:1px solid #dbe8e5}
+@media(max-width:660px){
+  #reviewPanel .rp-grid{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:70dvh}
+  #reviewPanel nav{display:flex;padding:6px;gap:6px}
+  #reviewPanel nav button{min-width:153px;max-width:153px;margin:0;font-size:13px}
+  #reviewPanel nav small{display:none}
+  #reviewPanel main{padding:14px}
+  #reviewPanel .rp-pair{display:block}
+}

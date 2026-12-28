@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Hotel Booking Calendar</title>
+<link rel="stylesheet" href="./owner.css">
+<link rel="stylesheet" href="./payments.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -910,8 +912,10 @@
     <input type="text" id="searchInput" placeholder="ค้นหาชื่อ / เบอร์ / เลขห้อง / หมายเหตุ" oninput="onSearch(this.value)">
   </div>
   <button class="add-btn" onclick="openAddModal()">+ จอง</button>
+  <button class="nav-btn" id="ownerOpen" hidden>จัดการโรงแรม</button>
+  <button class="nav-btn" id="deskPause" hidden></button>
+  <button class="nav-btn" id="webPayments" hidden aria-live="polite">จองเว็บ</button>
   <button class="nav-btn" id="reportOpen" style="display:none;color:var(--accent);font-weight:600">รายงาน</button>
-  <button class="nav-btn" id="financeOpen" style="display:none">ยอด Agoda</button>
   <button class="nav-btn" id="bookingExport" onclick="openExportModal()" title="Export Excel (ไม่รวม Agoda)" style="display:none;font-size:13px;font-weight:600;color:#3ef99e">📊 Excel</button>
   <button class="nav-btn" onclick="openHolidayModal()" title="จัดการวันหยุดนักขัตฤกษ์" style="font-size:13px;font-weight:600;color:var(--red)">📅 วันหยุด</button>
   <button class="nav-btn" onclick="openMemberModal()" title="ระบบสมาชิกสะสมแต้ม" style="font-size:13px;font-weight:600;color:var(--gold)">🎖 สมาชิก</button>
@@ -1005,7 +1009,7 @@
       <div class="form-group">
         <label>เบอร์โทรศัพท์/หมายเลขการจอง</label>
         <input type="text" id="f_agoda_id" aria-label="Agoda Booking ID" title="Agoda Booking ID" readonly style="display:none;margin-bottom:6px">
-        <input type="tel" id="f_phone" placeholder="เบอร์โทรศัพท์/Booking ID" oninput="checkMemberStatus()">
+        <input type="tel" id="f_phone" placeholder="เบอร์โทรศัพท์/Booking ID">
       </div>
     </div>
     <div class="form-row full" id="memberRow" style="display:none">
@@ -1029,12 +1033,13 @@
     </div>
     <div class="form-row">
       <div class="form-group">
-        <label>ที่นอนเสริม</label>
+        <label for="f_extrabed">ผู้เข้าพักเพิ่ม / ที่นอนเสริม</label>
         <select id="f_extrabed">
           <option value="0">ไม่เสริม (0 บาท)</option>
           <option value="150">พักเพิ่มไม่เสริม (+150 บาท/คืน)</option>
+          <option value="200">พักเพิ่มไม่เสริม (+200 บาท/คืน)</option>
           <option value="300">เสริมที่นอน (+300 บาท/คืน)</option>
-          <option value="400">เสริมที่นอนDe (+400 บาท/คืน)</option>
+          <option value="400">เสริมที่นอน (+400 บาท/คืน)</option>
           <option value="490">เสริมที่นอน+อาหาร (+490 บาท/คืน)</option>
         </select>
       </div>
@@ -1171,27 +1176,14 @@
 <!-- SheetJS for Excel export -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 
-<dialog id="finance" style="margin:auto;width:min(410px,94vw);padding:24px;border:0;border-radius:16px;box-shadow:0 8px 60px #14234855">
-  <button type="button" style="float:right" class="nav-btn" onclick="this.closest('dialog').close()">ปิด</button>
-  <h3>รายรับ Agoda รายเดือน</h3>
-  <form id="agodaMonth" class="form-group" style="display:grid;gap:10px;margin-top:18px">
-    <label for="agodaPeriod">เดือนของรายงาน</label>
-    <input id="agodaPeriod" type="month" required pattern="[0-9]{4}-(0[1-9]|1[0-2])">
-    <output id="agodaState" style="color:#924000" aria-live="polite"></output>
-    <label for="agodaAmount">ยอด Agoda ทั้งเดือน (บาท)</label>
-    <input id="agodaAmount" type="number" min="0" step=".01" required>
-    <label for="agodaBasis">ยอดตามรายงาน</label>
-    <select id="agodaBasis"><option value="unknown">ยังไม่ระบุ</option><option value="gross">ก่อนหักคอมมิชชัน</option><option value="net">หลังหักคอมมิชชัน</option></select>
-    <label for="agodaCommission">คอมมิชชัน (บาท) · เว้นว่างถ้าไม่ทราบ</label>
-    <input id="agodaCommission" type="number" min="0" step=".01">
-    <button id="agodaSave" class="btn-save" type="submit">บันทึกยอด Agoda</button>
-  </form>
-</dialog>
 <!-- Firebase SDK -->
 <script type="module">
+import {quoteStay,extraChoices,extraTotal,stayDays,bangkokDay,midnightBangkok,guestOnly} from './agoda-worker/pricing.js';
+import {setupPayments} from './payments.js';
+import {getFunctions,connectFunctionsEmulator,httpsCallable} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
 import { initializeApp, deleteApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  connectDatabaseEmulator, getDatabase, ref, set, remove, onValue, push, update, get, serverTimestamp
+  connectDatabaseEmulator, getDatabase, ref, set, remove, onValue, push, update, get
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import {
   connectAuthEmulator, getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
@@ -1219,7 +1211,7 @@ window.migrateJulyAgodaColor = function() {
   if (count === 0) { showToast('✅ ไม่มีรายการเดือน 7/2026 ที่ต้องแก้'); return; }
   if (!confirm(`พบการจองเดือน 7/2026 ที่เป็นสีส้มแต่ยังไม่ถูกตั้งเป็น Agoda ${count} รายการ\nต้องการแปลงเลยไหม?`)) return;
 
-  update(ref(db), updates)
+  saveMaintenance(updates)
     .then(() => showToast(`✅ แปลงเป็น Agoda เรียบร้อย ${count} รายการ`))
     .catch(e => showToast('❌ ' + e.message));
 };
@@ -1304,18 +1296,7 @@ const TYPE_COLORS = {
   'Cabana Suite':       '#8b5cf6', // ม่วง
 };
 // ราคาห้อง = [ราคาวันธรรมดา (อา-พฤ), ราคาวันหยุด (ศ-ส และวันหยุดนักขัตฤกษ์)]
-const ROOM_PRICES = {
-  "Superior Room": [690, 890],
-  "Superior Room Twin": [690, 890],
-  "Sweet Room": [1390, 1490],
-  "Family Suite": [1600, 2100],
-  "Cabana Suite": [1160, 1490],
-  "Deluxe Garden": [1100, 1150],
-  "Deluxe Basement": [1100, 1150],
-  "Deluxe Under Roof": [1100, 1150],
-  "Deluxe Ocean": [1100, 1150],
-  "Deluxe Kitchen": [1100, 1150]
-};
+let roomTypes = {};
 // สีแถบ Agoda — ใช้ระบุการจอง Agoda
 const AGODA_COLOR = '#ff7b00';
 
@@ -1394,6 +1375,11 @@ const MY = {
   'ที่นอนเสริม': 'အပိုအိပ်ရာ',
   'ไม่เสริม (0 บาท)': 'မထည့်ပါ (0 ဘတ်)',
   'พักเพิ่มไม่เสริม (+150 บาท/คืน)': 'လူတိုးတည်းခို အိပ်ရာမထည့် (+150 ဘတ်/ည)',
+  'พักเพิ่มไม่เสริม (+200 บาท/คืน)': 'လူတိုးတည်းခို အိပ်ရာမထည့် (+200 ဘတ်/ည)',
+  'เพิ่มผู้เข้าพัก': 'ဧည့်သည် ထပ်တိုး',
+  'ผู้เข้าพักเพิ่ม / ที่นอนเสริม': 'ဧည့်သည် ထပ်တိုး / အိပ်ရာထပ်ထည့်',
+  'เสริมที่นอน (+400 บาท/คืน)': 'အိပ်ရာထပ်ထည့် (+400 ဘတ်/ည)',
+  'เสริมที่นอน 300 / 490 บาทต่อคืน': 'အိပ်ရာထပ်ထည့် 300 / 490 ဘတ်/ည',
   'เสริมที่นอน (+300 บาท/คืน)': 'အိပ်ရာထပ်ထည့် (+300 ဘတ်/ည)',
   'เสริมที่นอนDe (+400 บาท/คืน)': 'အိပ်ရာထပ်ထည့် De (+400 ဘတ်/ည)',
   'เสริมที่นอน+อาหาร (+490 บาท/คืน)': 'အိပ်ရာထပ်ထည့် + စားစရာ (+490 ဘတ်/ည)',
@@ -1499,6 +1485,7 @@ const MY = {
   '⚠️ แต้มหรือเบอร์เปลี่ยนไป ยกเลิกส่วนลดแล้ว กรุณากดแลกใหม่': '⚠️ အမှတ် သို့မဟုတ် ဖုန်းနံပါတ် ပြောင်းသွားသဖြင့် လျှော့စျေးပယ်ဖျက်ပြီး၊ ထပ်မံလဲပါ',
   '✅ อัพเดตการจองแล้ว': '✅ ကြိုတင်မှာယူမှု ပြင်ပြီးပါပြီ',
   '✅ บันทึกการจองแล้ว': '✅ ကြိုတင်မှာယူမှု သိမ်းပြီးပါပြီ',
+  '✅ บันทึกแล้ว · ปิดขายห้องและวันที่จองใน Agoda ด้วยตนเอง': '✅ သိမ်းပြီးပါပြီ · Agoda တွင် အခန်းနှင့် ရက်စွဲများကို ကိုယ်တိုင်ပိတ်ပါ',
   'ยกเลิกจอง': 'ပယ်ဖျက်မည်',
   'ยกเลิกการจองแล้ว': 'ကြိုတင်မှာယူမှုကို ပယ်ဖျက်ပြီးပါပြီ',
   'ไม่มีข้อมูลในช่วงที่เลือก': 'ရွေးထားသောကာလတွင် ဒေတာမရှိပါ',
@@ -1534,7 +1521,7 @@ function clip(s, n) {
 }
 
 // ── แปลง DOM ──
-const I18N_SKIP = 'script,style,.booking-bar,.day-guest,.si-name,.si-detail,.hi-date';
+const I18N_SKIP = 'script,style,#ownerPanel,#ownerOpen,#reviewPanel,#webPayments,.booking-bar,.day-guest,.si-name,.si-detail,.hi-date';
 function translateTree(root) {
   if (LANG !== 'my' || !root) return;
 
@@ -1652,6 +1639,63 @@ function clearRedeem() {        // รีเซ็ต + คำนวณใหม
 }
 let currentYear, currentMonth;
 let editingId = null;
+let callOwnerRoom;
+let callReview;
+const webDesk=setupPayments(async data=>(await callReview(data)).data,()=>financeAllowed);
+let callReservation, editRevision=0, draftId=null, pendingSave=null;
+const requestKey=()=>push(ref(db,'bookingRequests')).key;
+
+async function changeReservation(command) {
+  const response=await callReservation(command);
+  return response.data;
+}
+
+async function saveMaintenance(updates) {
+  const changes={};
+  for (const [path,value] of Object.entries(updates)) {
+    const [,id,field]=path.split('/');
+    const change=changes[id]??={expected:bookings[id].revision??0,patch:{}};
+    change.patch[field]=value;
+  }
+  const ids=Object.keys(changes);
+  for(let i=0;i<ids.length;i+=400) {
+    await changeReservation({action:'maintenance',requestId:requestKey(),
+      changes:Object.fromEntries(ids.slice(i,i+400).map(id=>[id,changes[id]]))});
+  }
+}
+
+function submitBooking(action,id,updates) {
+  if (pendingSave?.busy) return Promise.reject(new Error('กำลังบันทึก'));
+  const booking=updates['bookings/'+id];
+  const payment='bookingFinance/'+id+'/paymentMethod';
+  const command={action,id,expected:editRevision,requestId:requestKey(),points:[]};
+  if(booking) {
+    command.booking=booking;
+    if(!booking.isAgoda) command.expectedTotal=booking.totalPrice;
+  }
+  if(Object.hasOwn(updates,payment)) command.payment=updates[payment];
+  for(const [path,entry] of Object.entries(updates)){
+    const [root,phone,field,key]=path.split('/');
+    if(root==='members' && field==='ledger') command.points.push({phone,key,entry});
+  }
+  // Keep the original payload (including ledger keys) for a network retry.
+  const attempt=pendingSave??={command};
+  if(attempt.command.id!==id || attempt.command.action!==action)
+    return Promise.reject(new Error('กรุณาตรวจสอบรายการก่อนลองอีกครั้ง'));
+  attempt.busy=true;
+  return changeReservation(attempt.command).then(result=>{
+    if(pendingSave===attempt) pendingSave=null;
+    return result;
+  }).catch(error=>{
+    attempt.busy=false;
+    if(['functions/failed-precondition','functions/permission-denied','functions/invalid-argument'].includes(error.code)){
+      if(pendingSave===attempt) pendingSave=null;
+      throw error;
+    }
+    throw new Error('ยังไม่ทราบผล กรุณากดบันทึกซ้ำเพื่อส่งรายการเดิม');
+  });
+}
+
 let selectedColor = BOOKING_COLORS[0];
 
 // ──────────────────────────────────────────────
@@ -1704,6 +1748,11 @@ async function initFirebase(cfg) {
     firebaseApp = initializeApp(cfg, 'hotel-booking');
     db = getDatabase(firebaseApp);
     auth = getAuth(firebaseApp);
+    const functions=getFunctions(firebaseApp,'asia-southeast1');
+    if(localDemo) connectFunctionsEmulator(functions,'127.0.0.1',5001);
+    callOwnerRoom=httpsCallable(functions,'ownerRoom',{timeout:95000});
+    callReview=httpsCallable(functions,'reviewPayment',{timeout:95000});
+    callReservation=httpsCallable(functions,'staffReservation',{timeout:125000});
     if (localDemo) {
       connectDatabaseEmulator(db, '127.0.0.1', 9000);
       connectAuthEmulator(auth, 'http://127.0.0.1:9099');
@@ -1711,12 +1760,16 @@ async function initFirebase(cfg) {
     }
 
     onAuthStateChanged(auth, (user) => {
+      webDesk.reset();
       document.getElementById('loadingOverlay').style.display = 'none';
       memberDataReady = false;
       if (adminUnsub) adminUnsub();
+      editorUnsub?.();
+      hotelEditor=false;
       if (financeUnsub) financeUnsub();
       financeAllowed = false;
       isAdmin = false;
+      refreshSwitch();
       resetFinance();
       if (user) {
         document.getElementById('loginScreen').style.display = 'none';
@@ -1755,16 +1808,38 @@ window.doLogout = function() {
   signOut(auth);
 };
 
-let room101Open = false;
-let stopSettings;
+let closedRooms={'101':true};
+const isClosed=room=>closedRooms[room]===true;
+let stopSettings,stopPrices;
 const switch101 = document.getElementById('roomSwitch');
+const ownerOpen=document.getElementById('ownerOpen');
+ownerOpen.onclick=async()=>{
+  if(!isAdmin)return;
+  try{
+    const {openOwner}=await import('./owner.js');
+    if(!isAdmin)return;
+    const current=auth.currentUser.uid;
+    openOwner({
+      calendarMonth:currentYear+'-'+String(currentMonth+1).padStart(2,'0'),
+      webSchedule:change=>changeReservation({...change,action:'webSchedule',requestId:requestKey()}),
+      rooms:ROOMS, hotelEditor, financeAllowed, authorized:()=>isAdmin && auth.currentUser?.uid===current,
+      read:async path=>(await get(ref(db,path))).val(),
+      write:values=>update(ref(db),values),
+      room:async command=>(await callOwnerRoom(command)).data,
+      availability:(open,expectedClosed)=>changeReservation({action:'availability',requestId:requestKey(),open,expectedClosed}),
+      webAvailability:(open,expectedClosed)=>changeReservation({action:'webAvailability',requestId:requestKey(),open,expectedClosed})
+    });
+  }catch{showToast('เปิดเครื่องมือจัดการโรงแรมไม่สำเร็จ');}
+};
 function refreshSwitch() {
-  switch101.style.display = isAdmin ? 'inline-block' : 'none';
-  switch101.textContent = room101Open ? 'ปิดห้อง 101' : 'เปิดห้อง 101';
+  ownerOpen.hidden=!isAdmin;
+  if(!isAdmin)document.getElementById('ownerPanel')?.close();
+  switch101.style.display = isAdmin && hotelEditor ? 'inline-block' : 'none';
+  switch101.textContent = !isClosed('101') ? 'ปิดห้อง 101' : 'เปิดห้อง 101';
 }
 window.toggle101 = async function() {
-  if (!isAdmin || !confirm(switch101.textContent + '?')) return;
-  try { await update(ref(db), { 'settings/room101Open': !room101Open, 'closedRooms/101': room101Open ? true : null }); }
+  if (!isAdmin || !hotelEditor || !confirm(switch101.textContent + '?')) return;
+  try { await changeReservation({action:'close',requestId:requestKey(),room:'101',closed:!isClosed('101')}); }
   catch { showToast('บันทึกสถานะห้อง 101 ไม่สำเร็จ'); }
 };
 
@@ -1807,12 +1882,18 @@ function openRequestedBooking() {
 
 function subscribeBookings() {
   if (stopSettings) stopSettings();
-  room101Open = false;
-  stopSettings = onValue(ref(db, 'settings/room101Open'), snap => {
-    room101Open = snap.val() === true;
+  if(stopPrices) stopPrices();
+  roomTypes={};
+  stopPrices=onValue(ref(db,'roomTypes'),snap=>{
+    roomTypes=snap.val()||{};
+    if(document.getElementById('modalOverlay').classList.contains('show')) calcTotal();
+  },()=>{roomTypes={};showToast('ไม่สามารถอ่านราคาห้องพัก');});
+  closedRooms={'101':true};
+  stopSettings=onValue(ref(db,'closedRooms'),snap=>{
+    closedRooms=snap.val()||{};
     refreshSwitch();
     renderCalendar();
-  }, () => { room101Open = false; refreshSwitch(); renderCalendar(); });
+  },()=>{closedRooms=Object.fromEntries(ROOMS.map(r=>[r.num,true]));refreshSwitch();renderCalendar();});
   const bookingsRef = ref(db, 'bookings');
   const syncDot = document.getElementById('syncDot');
   syncDot.className = 'sync-dot syncing';
@@ -1829,6 +1910,7 @@ function subscribeBookings() {
     renderCalendar();
     migrateOldColors();
   }, (err) => {
+    webDesk.reset();
     document.getElementById('loadingOverlay').style.display = 'none';
     syncDot.className = 'sync-dot';
     showToast('❌ DB Error: ' + err.message);
@@ -1838,7 +1920,7 @@ function subscribeBookings() {
 // แปลงสีการจองเก่า (#5d84fa) → สีฟ้าใหม่ (#38bdf8) ครั้งเดียว, idempotent
 let migrationDone = false;
 function migrateOldColors() {
-  if (migrationDone || !db) return;
+  if (migrationDone || !db || !isAdmin) return;
   migrationDone = true;
   const updates = {};
   let count = 0;
@@ -1849,7 +1931,7 @@ function migrateOldColors() {
     }
   });
   if (!count) return;
-  update(ref(db), updates)
+  saveMaintenance(updates)
     .then(() => showToast(`🔄 อัพเดตสีการจองเก่า ${count} รายการแล้ว`))
     .catch(e => { migrationDone = false; showToast('❌ Migrate error: ' + e.message); });
 }
@@ -1860,6 +1942,7 @@ function migrateOldColors() {
 function subscribeHolidays() {
   onValue(ref(db, 'holidays'), (snap) => {
     holidays = snap.val() || {};
+    if(document.getElementById("modalOverlay").classList.contains("show")) calcTotal();
     renderCalendar();
     if (document.getElementById('holidayOverlay').classList.contains('show')) renderHolidayList();
   }, (err) => {
@@ -1951,31 +2034,55 @@ function subscribeMembers() {
 }
 
 let isAdmin = false;
+let hotelEditor = false, editorUnsub = null;
 let adminUnsub = null, financeUnsub = null, financeAllowed = false;
-const financeDialog = document.getElementById('finance');
-const financeOpen = document.getElementById('financeOpen');
 const reportOpen = document.getElementById('reportOpen');
 reportOpen.onclick = () => {
   if (financeAllowed) location.href = './report.html?month=' + currentYear + '-' + String(currentMonth+1).padStart(2,'0');
 };
 const paymentSelect = document.getElementById('paymentMethod');
-const period = document.getElementById('agodaPeriod');
-const amountInput = document.getElementById('agodaAmount');
-const commissionInput = document.getElementById('agodaCommission');
-const basisInput = document.getElementById('agodaBasis');
-const monthState = document.getElementById('agodaState');
-const monthSave = document.getElementById('agodaSave');
-let monthRequest = 0, paymentRequest = 0, initialPayment = '';
+let paymentRequest = 0, initialPayment = '';
 
+const pauseButton=document.getElementById('deskPause');
+let pauseUnsub=null;
+function watchDeskPause(){
+  pauseUnsub?.();
+  pauseUnsub=null;
+  pauseButton.hidden=true;
+  pauseButton.onclick=null;
+  if(!isAdmin||!hotelEditor||!financeAllowed)return;
+  const uid=auth.currentUser?.uid;
+  pauseUnsub=onValue(ref(db,'inventory/webSales/desk'),snapshot=>{
+    if(!financeAllowed||!hotelEditor||uid!==auth.currentUser?.uid)return;
+    const state=snapshot.val()||{},paused=state.paused===true;
+    pauseButton.hidden=false;
+    pauseButton.textContent=LANG==='en'?(paused?'Resume web bookings':'Pause web bookings'):(paused?'ยกเลิกการพักรับจองเว็บ':'พักรับจองเว็บ');
+    pauseButton.style.color=paused?'var(--red)':'';
+    pauseButton.onclick=async()=>{
+      if(!confirm(paused?(LANG==='en'?'Remove the pause? Existing sales restrictions still apply.':'ยกเลิกการพักรับจองเว็บตามสิทธิ์การขายเดิมหรือไม่'):(LANG==='en'?'Pause new web bookings? Existing guests can still submit receipts.':'พักรับจองเว็บใหม่หรือไม่ ลูกค้าเดิมยังส่งสลิปได้')))return;
+      pauseButton.disabled=true;
+      try{await changeReservation({action:'deskPause',paused:!paused,expected:state.revision??0});}
+      catch{showToast(LANG==='en'?'Check your permissions and current sales mode.':'โปรดตรวจสอบสิทธิ์และสถานะการขายปัจจุบัน');}
+      finally{pauseButton.disabled=false;}
+    };
+  },()=>{pauseButton.hidden=true;pauseButton.onclick=null});
+}
+let reviewUnsub=null;
 function resetFinance() {
-  ++monthRequest;
+  watchDeskPause();
+  reviewUnsub?.();
+  reviewUnsub=null;
+  webDesk.reset();
+  document.getElementById('ownerPanel')?.close();
+  if(financeAllowed){
+    const uid=auth.currentUser?.uid;
+    reviewUnsub=onValue(ref(db,'paymentReviews'), snap=>{
+      if(financeAllowed && uid===auth.currentUser?.uid)webDesk.sync(snap.val()||{});
+    },()=>webDesk.reset());
+  }
   ++paymentRequest;
-  financeDialog.close();
-  period.form.reset();
-  monthState.textContent = '';
   document.getElementById('bookingExport').style.display = financeAllowed ? 'inline-block' : 'none';
   reportOpen.style.display = financeAllowed ? "inline-block" : "none";
-  financeOpen.style.display = financeAllowed ? 'inline-block' : 'none';
   paymentSelect.value = initialPayment = '';
   document.getElementById('paymentGroup').style.display = 'none';
 }
@@ -2002,62 +2109,26 @@ function savePayment(updates, id) {
   }
 }
 
-function lockMonth(locked) {
-  for (const field of [amountInput, commissionInput, basisInput, monthSave]) field.disabled = locked;
-}
-
-async function loadMonth() {
-  const request = ++monthRequest;
-  lockMonth(true);
-  amountInput.value = commissionInput.value = '';
-  basisInput.value = 'unknown';
-  monthState.textContent = 'กรุณาเลือกเดือน';
-  if (!financeAllowed || !period.validity.valid) return;
-  monthState.textContent = 'กำลังโหลด…';
-  try {
-    const row = (await get(ref(db, 'monthlyAgoda/' + period.value))).val();
-    if (request !== monthRequest) return;
-    amountInput.value = row?.amount ?? '';
-    commissionInput.value = row?.agodaCommission ?? '';
-    basisInput.value = row?.basis ?? 'unknown';
-    monthState.textContent = row ? 'บันทึกอีกครั้งเพื่อแทนที่ยอดเดิม' : 'ยังไม่ได้ระบุยอด Agoda เดือนนี้';
-    lockMonth(false);
-  } catch {
-    if (request === monthRequest) monthState.textContent = 'โหลดข้อมูลไม่สำเร็จ';
-  }
-}
-financeOpen.onclick = () => {
-  if (!financeAllowed) return;
-  period.value = currentYear + '-' + String(currentMonth + 1).padStart(2, '0');
-  financeDialog.showModal();
-  loadMonth();
-};
-period.oninput = loadMonth;
-period.form.onsubmit = async event => {
-  event.preventDefault();
-  if (!financeAllowed || monthSave.disabled) return;
-  const request = ++monthRequest;
-  const row = {amount:amountInput.valueAsNumber, basis:basisInput.value};
-  if (commissionInput.value !== '') row.agodaCommission = commissionInput.valueAsNumber;
-  lockMonth(true);
-  try {
-    await set(ref(db, 'monthlyAgoda/' + period.value), row);
-    if (request === monthRequest) monthState.textContent = 'บันทึกยอดรายเดือนแล้ว';
-  } catch {
-    if (request === monthRequest) monthState.textContent = 'บันทึกไม่สำเร็จ';
-  } finally {
-    if (request === monthRequest) lockMonth(false);
-  }
-};
-
-
 function subscribeAdminStatus(uid) {
   if (adminUnsub) adminUnsub();
+  function setEditor(allowed) {
+    if(auth.currentUser?.uid!==uid)return;
+    if(hotelEditor!==allowed)document.getElementById('ownerPanel')?.close();
+    hotelEditor=allowed;
+    watchDeskPause();
+    refreshSwitch();
+  }
   adminUnsub = onValue(ref(db, 'admins/' + uid), (snap) => {
     isAdmin = snap.val() === true;
+    editorUnsub?.();
+    setEditor(false);
+    if(isAdmin)editorUnsub=onValue(ref(db,'hotelEditors/'+uid),
+      s=>setEditor(isAdmin && s.val()===true),()=>setEditor(false));
     if (financeUnsub) financeUnsub();
     financeAllowed = false;
+    if (isAdmin && Object.keys(bookings).length) migrateOldColors();
     if (isAdmin) financeUnsub = onValue(ref(db,'financeUsers/'+uid), value => {
+      if(auth.currentUser?.uid!==uid)return;
       financeAllowed = value.val() === true && isAdmin;
       resetFinance();
     }, () => {financeAllowed=false;resetFinance()});
@@ -2065,7 +2136,7 @@ function subscribeAdminStatus(uid) {
     openRequestedBooking();
     refreshSwitch();
     if (document.getElementById('memberOverlay').classList.contains('show')) renderMemberList();
-  }, () => { isAdmin = false; financeAllowed=false; resetFinance(); refreshSwitch(); });
+  }, () => { isAdmin = false; editorUnsub?.(); setEditor(false); financeAllowed=false; resetFinance(); refreshSwitch(); });
 }
 
 // คำนวณแต้มที่ใช้แลกได้จริง ณ ตอนนี้ + แต้มที่ยังรอครบ 1 วันหลัง check-out (จาก ledger)
@@ -2223,6 +2294,7 @@ window.registerMember = function() {
 };
 
 // เรียกตอนพิมพ์เบอร์ในฟอร์มจอง / ตอนเปลี่ยนโหมดราคา / ตอนเปิดฟอร์ม
+document.getElementById('f_phone').addEventListener('input',checkMemberStatus);
 function checkMemberStatus() {
   const row = document.getElementById('memberRow');
   const txt = document.getElementById('memberStatusTxt');
@@ -2295,7 +2367,7 @@ function buildPointUpdates(phoneRaw, isAgoda, roomTotal, discount, redeemPointsU
 
   const earned = calcEarn(roomTotal, discount);
   const now = Date.now();
-  const earnAt = isoToDate(checkoutISO).getTime();
+  const earnAt = midnightBangkok(checkoutISO);
 
   if (earned > 0) {
     const id = push(ref(db, 'members/' + phone + '/ledger')).key;
@@ -2372,7 +2444,7 @@ function buildResyncUpdates(bookingId, oldB, newB, discount) {
       const id = push(ref(db, 'members/' + newPhone + '/ledger')).key;
       const now = Date.now();
       updates['members/' + newPhone + '/ledger/' + id] = {
-        type: 'earn', points: earned, earnAt: isoToDate(newB.checkout).getTime(),
+        type: 'earn', points: earned, earnAt: midnightBangkok(newB.checkout),
         createdAt: now, roomTotal: newB.roomTotal, bookingId
       };
       updates['members/' + newPhone + '/updatedAt'] = now;
@@ -2399,7 +2471,7 @@ window.migrateLegacyPrices = function() {
   });
   if (count === 0) { showToast('✅ ไม่มีรายการเก่าที่ต้องแปลง'); return; }
   if (!confirm(`พบการจองเก่า ${count} รายการที่ยังไม่มีข้อมูลราคาใหม่\nต้องการแปลงเลยไหม? (แก้ทีหลังได้ถ้าไม่ตรง)`)) return;
-  update(ref(db), updates)
+  saveMaintenance(updates)
     .then(() => showToast(`✅ แปลงข้อมูลเก่า ${count} รายการเรียบร้อย`))
     .catch(e => showToast('❌ ' + e.message));
 };
@@ -2411,17 +2483,15 @@ const DAY_TH = ['อา','จ','อ','พ','พฤ','ศ','ส'];
 const MONTH_TH = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.',
                    'ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 
-function daysInMonth(y, m) { return new Date(y, m+1, 0).getDate(); }
+function daysInMonth(y, m) { return new Date(Date.UTC(y, m+1, 0)).getUTCDate(); }
 function toISO(y, m, d) {
   return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
 }
-function isoToDate(s) { const [y,m,d]=s.split('-'); return new Date(+y,+m-1,+d); }
+function isoToDate(s) { return new Date(s+'T00:00:00Z'); }
 
 // ──────────────────────────────────────────────
 // CALENDAR RENDER
 // ──────────────────────────────────────────────
-const dayAsUTC = iso => new Date(iso + 'T00:00:00Z');
-const bangkokDay = () => new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const calendarScroll = document.getElementById('calendarScroll');
 const calTable = document.getElementById('calTable');
 const phoneCalendar = matchMedia('(max-width: 600px), (orientation: landscape) and (pointer: coarse) and (max-height: 500px)');
@@ -2502,7 +2572,7 @@ const monthButton = document.getElementById('monthButton');
 let selectedDay = '';
 
 function selectDay(iso) {
-  const date = dayAsUTC(iso);
+  const date = isoToDate(iso);
   if (!Number.isFinite(date.getTime())) {
     dayPicker.value = selectedDay;
     return;
@@ -2515,7 +2585,7 @@ function selectDay(iso) {
 }
 
 function shiftDay(delta) {
-  const date = dayAsUTC(selectedDay);
+  const date = isoToDate(selectedDay);
   date.setUTCDate(date.getUTCDate() + delta);
   selectDay(date.toISOString().slice(0, 10));
 }
@@ -2533,7 +2603,7 @@ function setCalendarView(daily) {
   } else {
     dayRooms.replaceChildren();
     renderCalendar();
-    const day = dayAsUTC(selectedDay).getUTCDate();
+    const day = isoToDate(selectedDay).getUTCDate();
     calTable.tHead.rows[0].cells[day].scrollIntoView({ inline:'center', block:'nearest' });
   }
 }
@@ -2553,7 +2623,7 @@ function renderDay() {
   }
   const label = document.getElementById('dayLabel');
   label.dateTime = selectedDay;
-  label.textContent = dayAsUTC(selectedDay).toLocaleDateString(LANG === 'my' ? 'my-MM' : 'th-TH',
+  label.textContent = isoToDate(selectedDay).toLocaleDateString(LANG === 'my' ? 'my-MM' : 'th-TH',
     { weekday:'long', day:'numeric', month:'long', year:'numeric', timeZone:'UTC' });
 
   let booked = 0, empty = 0, closed = 0;
@@ -2569,7 +2639,7 @@ function renderDay() {
       bank.style.setProperty('--rooms', rooms.length);
       for (const room of rooms) {
         const entry = occupied.get(room.num);
-        const locked = room.num === "101" && !room101Open;
+        const locked = isClosed(room.num);
         const tile = document.createElement('button');
         tile.className = 'day-tile';
         tile.dataset.room = room.num;
@@ -2615,7 +2685,7 @@ function renderCalendar() {
   if (!dayView.hidden) return renderDay();
   highlightCalendar(null, -1);
   const showRightRooms = !phoneCalendar.matches;
-  const today = new Date();
+  const today = isoToDate(bangkokDay());
   const totalDays = daysInMonth(currentYear, currentMonth);
   const head = document.getElementById('calHead');
   const body = document.getElementById('calBody');
@@ -2624,14 +2694,14 @@ function renderCalendar() {
   // Build days array
   const days = [];
   for (let d = 1; d <= totalDays; d++) {
-    const date = new Date(currentYear, currentMonth, d);
-    days.push({ d, iso: toISO(currentYear, currentMonth, d), dow: date.getDay() });
+    const date = new Date(Date.UTC(currentYear, currentMonth, d));
+    days.push({ d, iso: toISO(currentYear, currentMonth, d), dow: date.getUTCDay() });
   }
 
   // HEAD
   let headHtml = '<tr><th class="room-header-cell room-col">ห้อง</th>';
   days.forEach(({d, iso, dow}) => {
-    const isToday = iso === toISO(today.getFullYear(), today.getMonth(), today.getDate());
+    const isToday = iso === toISO(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
     const isWE = dow === 5 || dow === 6;
     const holiName = holidays[iso];
     headHtml += `<th class="date-header-cell${isToday?' today-col':''}${isWE?' weekend':''}${holiName?' holiday':''}"${holiName?` title="${escapeHtml(holiName)}"`:''}>
@@ -2663,7 +2733,7 @@ function renderCalendar() {
     }
 
     bodyHtml += `<tr>`;
-    const locked = room.num === "101" && !room101Open;
+    const locked = isClosed(room.num);
     const typeColor = TYPE_COLORS[room.type.startsWith('Deluxe ') ? 'Deluxe Room' : room.type] || 'var(--text)';
     const roomLabel = side => `<td class="room-label room-col ${side}" onclick="openAddModal('${room.num}')" style="--room-color:${typeColor}">
       <div class="rl-num" style="color:${typeColor}">${room.num}</div>
@@ -2675,7 +2745,7 @@ function renderCalendar() {
     // We'll render bars as absolutely positioned inside first day cell
     const renderedIds = new Set();
     days.forEach(({d, iso, dow}) => {
-      const isToday = iso === toISO(today.getFullYear(), today.getMonth(), today.getDate());
+      const isToday = iso === toISO(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
       const isWE = dow === 5 || dow === 6;
       let cellContent = '';
 
@@ -2694,7 +2764,7 @@ function renderCalendar() {
     const barW = spanDays * cellW - 4;
           const color = b.color || room.color;
           const txtColor = textColorFor(color);
-          const name = escapeHtml(clip(b.name, 14));
+          const name = escapeHtml(clip(bookingName(b), 14));
           // tooltip ราคา
           const priceLabel = isAgodaBooking(b) ? 'Agoda' : (b.totalPrice ? T('{0} บาท', Number(b.totalPrice).toLocaleString('en-US')) : '-');
           const titleTxt = escapeHtml(`${b.name||''} | ${b.checkin}→${b.checkout} | ${b.phone||''} | ${T('ราคา: {0}', priceLabel)}`);
@@ -2731,15 +2801,15 @@ window.shiftMonth = function(delta) {
   scrollToToday();
 };
 window.goToday = function() {
-  const t = new Date();
-  currentYear = t.getFullYear();
-  currentMonth = t.getMonth();
+  const t = isoToDate(bangkokDay());
+  currentYear = t.getUTCFullYear();
+  currentMonth = t.getUTCMonth();
   renderCalendar();
   scrollToToday();
 };
 function scrollToToday() {
-  const today = new Date();
-  if (today.getFullYear() !== currentYear || today.getMonth() !== currentMonth) return;
+  const today = isoToDate(bangkokDay());
+  if (today.getUTCFullYear() !== currentYear || today.getUTCMonth() !== currentMonth) return;
   setTimeout(() => {
     const t = document.querySelector('.today-col');
     if (t) t.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
@@ -2775,8 +2845,8 @@ function populateBookingContact(booking = {}, key = '') {
 }
 
 window.openAddModal = function(roomNum, iso) {
-  if (roomNum === '101' && !room101Open) return showToast('ห้อง 101 ปิดจอง');
-  editingId = null;
+  if (isClosed(roomNum)) return showToast('ห้อง '+roomNum+' ปิดจอง');
+  editingId = null; editRevision=0; draftId=requestKey(); pendingSave=null;
   document.getElementById('modalTitle').textContent = 'เพิ่มการจอง';
   document.getElementById('btnDelete').style.display = 'none';
   document.getElementById('btnPostpone').style.display = 'none';
@@ -2787,13 +2857,13 @@ window.openAddModal = function(roomNum, iso) {
   populateRoomSelect(roomNum);
 
   // Dates (clamp วันไม่ให้เกินจำนวนวันของเดือนที่ดูอยู่ เช่น 31 ในเดือน ก.พ.)
-  const defDay = Math.min(new Date().getDate(), daysInMonth(currentYear, currentMonth));
+  const defDay = Math.min(isoToDate(bangkokDay()).getUTCDate(), daysInMonth(currentYear, currentMonth));
   const t = iso || (!dayView.hidden ? selectedDay : toISO(currentYear, currentMonth, defDay));
   document.getElementById('f_checkin').value = t;
-  // checkout = next day (construct via local date to avoid DST offset)
+  // Advance a Bangkok calendar date without applying the device time zone.
   const [cy, cm, cd] = t.split('-').map(Number);
-  const co = new Date(cy, cm - 1, cd + 1);
-  document.getElementById('f_checkout').value = toISO(co.getFullYear(), co.getMonth(), co.getDate());
+  const co = new Date(Date.UTC(cy, cm - 1, cd + 1));
+  document.getElementById('f_checkout').value = toISO(co.getUTCFullYear(), co.getUTCMonth(), co.getUTCDate());
 
   document.getElementById('f_name').value = '';
   populateBookingContact();
@@ -2820,7 +2890,20 @@ window.openEditModal = function(e, id) {
   e.stopPropagation();
   const b = bookings[id];
   if (!b) return;
-  editingId = id;
+    if(b.bookingCode && b.source==='web'){
+      if(financeAllowed)webDesk.open(b.bookingCode);
+      else alert([b.bookingCode,b.room,b.name,b.phone,b.checkin+' → '+b.checkout,
+        b.childSharing?(LANG==='en'?'One child under 125 cm shares the bed free':'เด็กต่ำกว่า 125 ซม. 1 คนใช้เตียงเดิมฟรี'):'',
+        LANG==='en'?'Contact a finance admin for web booking changes.':'กรุณาติดต่อผู้ดูแลการเงินเพื่อแก้ไขการจองเว็บ'].filter(Boolean).join('\n'));
+      return;
+    }
+    if(b.status==='web_hold'){
+      const end=new Date(b.holdExpiresAt).toLocaleTimeString('en-GB',{timeZone:'Asia/Bangkok'});
+      alert((LANG==='en'?'Temporary hold until ':'กันห้องชั่วคราวถึง ')+end+' (Bangkok)\n'+
+        [b.room,b.name,b.phone,b.lineId?'LINE '+b.lineId:'',b.checkin+' → '+b.checkout,'฿'+b.totalPrice].filter(Boolean).join('\n'));
+      return;
+    }
+  editingId = id; editRevision=b.revision??0; pendingSave=null;
   document.getElementById('modalTitle').textContent = 'แก้ไขการจอง';
   document.getElementById('btnDelete').style.display = 'block';
 
@@ -2885,7 +2968,7 @@ function populateRoomSelect(selectedRoom) {
   const sel = document.getElementById('f_room');
   sel.innerHTML = '';
   ROOMS.forEach(r => {
-    if (r.num === '101' && !room101Open && !(editingId && String(selectedRoom) === '101')) return;
+    if (isClosed(r.num) && !(editingId && String(selectedRoom) === r.num)) return;
     const opt = document.createElement('option');
     opt.value = r.num;
     opt.textContent = `${r.num} – ${r.type}`;
@@ -2927,68 +3010,51 @@ function updateRoomType() {
 }
 
 // คำนวณค่าห้องตลอดการเข้าพัก คิดราคาต่อคืนตามวัน (ศ-ส + วันหยุด = แพง, อา-พฤ = ถูก)
-function calcStay(type, checkinISO, checkoutISO) {
-  const prices = ROOM_PRICES[type] || [0, 0];
-  const p1 = prices[0], p2 = (prices[1] != null ? prices[1] : prices[0]);
-  const weekdayRate = Math.min(p1, p2);
-  const peakRate    = Math.max(p1, p2);
-  let roomTotal = 0, nights = 0, peakNights = 0;
-  let cur = isoToDate(checkinISO);
-  const end = isoToDate(checkoutISO);
-  while (cur < end) {
-    const iso = toISO(cur.getFullYear(), cur.getMonth(), cur.getDate());
-    const dow = cur.getDay();
-    const peak = dow === 5 || dow === 6 || !!holidays[iso];
-    roomTotal += peak ? peakRate : weekdayRate;
-    if (peak) peakNights++;
-    nights++;
-    cur = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() + 1);
+function bookingQuote() {
+  const field=id=>document.getElementById('f_'+id).value;
+  const room=field('room'),type=ROOM_MAP[room]?.type,mode=field('price');
+  const old=editingId?bookings[editingId]:null;
+  return quoteStay({room,type,checkin:field('checkin'),checkout:field('checkout'),
+    priceMode:mode,extrabed:Number(field('extrabed')),roomTotal:Number(field('flat')),
+    discount:mode==='agoda'?0:old?editingDiscount:appliedDiscount},old,roomTypes,holidays);
+}
+
+function updateExtraOptions() {
+  const type=document.getElementById('f_type').value;
+  const select=document.getElementById('f_extrabed');
+  const old=editingId?bookings[editingId]:null;
+  const allowed=extraChoices(type);
+  for(const opt of select.options){
+    const value=Number(opt.value);
+    const saved=old && String(old.room)===document.getElementById('f_room').value && Number(old.extrabed)===value;
+    opt.disabled=opt.hidden=!allowed.includes(value) && !saved;
+    if(value===300) opt.textContent=type==='Family Suite'
+      ? 'เสริมที่นอน 300 / 490 บาทต่อคืน (คืนพิเศษรวมอาหารเช้า)'
+      : type==='Cabana Suite'?'เสริมที่นอน 300 / 490 บาทต่อคืน':'เสริมที่นอน (+300 บาท/คืน)';
   }
-  return { roomTotal, nights, peakNights, weekdayNights: nights - peakNights, weekdayRate, peakRate };
+  if(select.selectedOptions[0]?.disabled) select.value='0';
 }
 
 function calcTotal() {
-  const disc = editingId ? editingDiscount : appliedDiscount;
-  const mode = document.getElementById('f_price').value;   // 'auto' | 'flat' | 'agoda'
-  document.getElementById('flatRow').style.display = (mode === 'flat') ? '' : 'none';
-  const out = document.getElementById('f_total');
-
-  if (mode === 'agoda') { out.value = T('Agoda (ราคาจาก Agoda)'); return; }
-
-  const type = document.getElementById('f_type').value;
-  const checkin = document.getElementById('f_checkin').value;
-  const checkout = document.getElementById('f_checkout').value;
-  const extrabed = parseFloat(document.getElementById('f_extrabed').value) || 0;
-
-  if (!checkin || !checkout || isoToDate(checkout) <= isoToDate(checkin)) { out.value = ''; return; }
-
-  const L = n => Number(n).toLocaleString('en-US');
-  const nights = Math.max(1, Math.round((isoToDate(checkout) - isoToDate(checkin)) / 86400000));
-  const extrabedTotal = extrabed * nights;
-
-  if (mode === 'flat') {
-    const flat = parseFloat(document.getElementById('f_flat').value) || 0;
-    const total = Math.max(0, flat + extrabedTotal - disc);
-    let txt = `${L(total)} = ${T('เหมาจ่าย')} ${L(flat)}`;
-    if (extrabedTotal) txt += ` + ${T('ที่นอน')} ${L(extrabedTotal)}`;
-    if (disc)          txt += ` - ${T('ส่วนลดสมาชิก')} ${L(disc)}`;
-    out.value = txt;
-    return;
-  }
-
-  const s = calcStay(type, checkin, checkout);
-  const total = Math.max(0, s.roomTotal + extrabedTotal - disc);
-  const parts = [];
-  if (s.weekdayNights) parts.push(`${s.weekdayNights} ${T('คืนธรรมดา')}×${L(s.weekdayRate)}`);
-  if (s.peakNights)    parts.push(`${s.peakNights} ${T('คืนหยุด')}×${L(s.peakRate)}`);
-  let txt = `${L(total)} = ${T('ค่าห้อง')} ${L(s.roomTotal)}`;
-  if (parts.length)  txt += ` (${parts.join(' + ')})`;
-  if (extrabedTotal) txt += ` + ${T('ที่นอน')} ${L(extrabedTotal)}`;
-  if (disc)          txt += ` - ${T('ส่วนลดสมาชิก')} ${L(disc)}`;
-  out.value = txt;
+  const mode=document.getElementById('f_price').value;
+  document.getElementById('flatRow').style.display=mode==='flat'?'':'none';
+  const out=document.getElementById('f_total');
+  updateExtraOptions();
+  if(mode==='agoda'){out.value=T('Agoda (ราคาจาก Agoda)');return;}
+  let q;
+  try {q=bookingQuote();}
+  catch(e){out.value=e.message==='rates-unavailable'?'กำลังรอราคาห้องพัก':'';return;}
+  const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+  const discount=editingId?editingDiscount:appliedDiscount;
+  const charges=Object.values(q.nightly??{}).map(n=>n.extra).filter(Boolean);
+  let details=fmt(q.roomTotal);
+  if(q.extraTotal) details+=' + '+T(guestOnly(Number(document.getElementById('f_extrabed').value))?'เพิ่มผู้เข้าพัก':'ที่นอน')+' '+fmt(q.extraTotal);
+  if(discount) details+=' - '+T('ส่วนลดสมาชิก')+' '+fmt(discount);
+  out.value=fmt(q.totalPrice)+' = '+details+(q.preserved?' (ราคาที่บันทึกไว้)':'');
+  out.title=Object.entries(q.nightly??{}).map(([date,n])=>date+'  '+fmt(n.rate)+' + '+fmt(n.extra)).join('\n');
+  if(new Set(charges).size>1) out.value+=' ('+[...new Set(charges)].map(fmt).join('/')+')';
 }
 
-// helper เช็คว่าการจองนี้เป็น Agoda หรือไม่ (รองรับข้อมูลเก่า)
 function isAgodaBooking(b) {
   return b.isAgoda === true || b.priceMode === 'agoda';
 }
@@ -3040,18 +3106,16 @@ window.saveBooking = function() {
   const isAgoda = mode === 'agoda';
   const extrabed = parseFloat(document.getElementById('f_extrabed').value) || 0;
   const type = (ROOM_MAP[room] || {}).type || '';
-  const nights = Math.max(1, Math.round((isoToDate(checkout) - isoToDate(checkin)) / 86400000));
-  const flatInput = parseFloat(document.getElementById('f_flat').value) || 0;
-
-  let roomTotal = 0, peakNights = 0, weekdayNights = 0, price = 0, totalPrice = 0;
-  if (!isAgoda) {
-    const s = calcStay(type, checkin, checkout);
-    peakNights = s.peakNights;
-    weekdayNights = s.weekdayNights;
-    roomTotal = (mode === 'flat') ? flatInput : s.roomTotal;
-    price = nights ? Math.round(roomTotal / nights) : 0;
-    totalPrice = Math.max(0, roomTotal + (extrabed * nights) - appliedDiscount);
+  const flatInput=Number(document.getElementById('f_flat').value);
+  let q;
+  try{ q=bookingQuote(); }
+  catch(e){
+    return showToast(({'rates-unavailable':'กรุณารอราคาห้องพัก','invalid-extra':'ตัวเลือกที่นอนเสริมไม่ถูกต้อง',
+      'invalid-discount':'ส่วนลดเกินค่าห้อง','invalid-stay':'ตรวจสอบวันที่เข้าพักและวันออก'})[e.message]||'กรุณาตรวจสอบราคา');
   }
+  const {roomTotal,nights,totalPrice}=q;
+  const price=Math.round(roomTotal/nights);
+  const peakNights=q.peakNights??0,weekdayNights=q.weekdayNights??(nights-peakNights);
   const note = document.getElementById('f_note').value.trim();
 
   if (!room || !checkin || !checkout || !name) {
@@ -3065,9 +3129,9 @@ window.saveBooking = function() {
 
   const existing = bookings[editingId];
   if (editingId && !existing) return showToast('ไม่พบการจองนี้แล้ว');
-  if (room === '101' && !room101Open &&
+  if (isClosed(room) &&
       (String(existing?.room) !== room || existing.checkin !== checkin || existing.checkout !== checkout)) {
-    return showToast('ห้อง 101 ปิดจอง');
+    return showToast('ห้อง '+room+' ปิดจอง');
   }
   if (existing?.status === 'pending_review' && !existing.room && existing.type !== type) {
     return showToast('กรุณาเลือกห้อง ' + existing.type);
@@ -3127,7 +3191,7 @@ window.saveBooking = function() {
     // แก้ไขไม่แลกแต้มใหม่ → คงส่วนลดเดิมของ booking นี้ไว้
     const keptDiscount = isAgoda ? 0 : (Number(old.discount) || 0);
     data.discount   = keptDiscount;
-    data.totalPrice = isAgoda ? 0 : Math.max(0, roomTotal + extrabed * nights - keptDiscount);
+    data.totalPrice = q.totalPrice;
 
     if (pendingPostpone) {
       data.noPoints = true;
@@ -3149,14 +3213,14 @@ window.saveBooking = function() {
       }
     }
     savePayment(updates, editingId);
-    updates['bookings/' + editingId] = { ...old, ...data };
+    updates['bookings/' + editingId] = data;
 
-    update(ref(db), updates)
+    submitBooking('edit',editingId,updates)
       .then(() => { showToast('✅ อัพเดตการจองแล้ว'); closeModal(); })
       .catch(e => showToast('❌ ' + e.message));
   } else {
     data.createdAt = Date.now();
-    const newId = push(ref(db, 'bookings')).key;          // สร้าง updates ของ ledger (earn/redeem) เพื่อรวมไปเขียนพร้อม booking — ไม่เขียน DB เอง
+    const newId = draftId;          // สร้าง updates ของ ledger (earn/redeem) เพื่อรวมไปเขียนพร้อม booking — ไม่เขียน DB เอง
     const updates = {};
     savePayment(updates, newId);
     updates['bookings/' + newId] = data;
@@ -3164,9 +3228,9 @@ window.saveBooking = function() {
       phone, isAgoda, roomTotal, appliedDiscount, appliedRedeemPoints, checkout, newId
     ));                                                    // รวม ledger เข้า updates เดียวกัน
 
-    update(ref(db), updates)                               // เขียนทีเดียว สำเร็จทั้งหมดหรือล้มทั้งหมด
+    submitBooking('create',newId,updates)                               // เขียนทีเดียว สำเร็จทั้งหมดหรือล้มทั้งหมด
       .then(() => {
-        showToast('✅ บันทึกการจองแล้ว');                    // closeModal รีเซ็ตส่วนลดให้แล้ว
+        showToast(isAgoda?'✅ บันทึกการจองแล้ว':'✅ บันทึกแล้ว · ปิดขายห้องและวันที่จองใน Agoda ด้วยตนเอง');
         closeModal();
       })
       .catch(e => showToast('❌ ' + e.message));
@@ -3183,12 +3247,9 @@ window.deleteBooking = function() {
   if (!b) return;
 
   const updates = buildVoidUpdates(bookingId, b.phone, 'ยกเลิกการจอง', true);
-  const path = 'bookings/' + bookingId;
-  updates[path + '/status'] = 'cancelled';
-  updates[path + '/cancelledAt'] = serverTimestamp();
-  updates[path + '/updatedAt'] = serverTimestamp();
+  // Server timestamps and status are committed with the reservation.
 
-  update(ref(db), updates)
+  submitBooking('cancel',bookingId,updates)
     .then(() => { showToast('ยกเลิกการจองแล้ว'); closeModal(); })
     .catch(e => showToast('❌ ' + e.message));
 };
@@ -3204,8 +3265,8 @@ window.onSearch = function(q) {
 
 // true = การจองนี้ครอบคลุมวันนี้ (คืนวันนี้อยู่ในช่วงพัก: checkin <= วันนี้ < checkout)
 function isStayingToday(b) {
-  const n = new Date();
-  const todayISO = toISO(n.getFullYear(), n.getMonth(), n.getDate());
+  const n = isoToDate(bangkokDay());
+  const todayISO = toISO(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate());
   return b.checkin <= todayISO && b.checkout > todayISO;
 }
 
@@ -3259,8 +3320,8 @@ window.searchJump = function(id) {
     selectDay(b.checkin);
   } else {
     const ci = isoToDate(b.checkin);
-    currentYear = ci.getFullYear();
-    currentMonth = ci.getMonth();
+    currentYear = ci.getUTCFullYear();
+    currentMonth = ci.getUTCMonth();
     renderCalendar();
   }
   setTimeout(() => {
@@ -3332,7 +3393,7 @@ window.exportExcel = function() {
   if (from > to)    { showToast('⚠️ วันเริ่มต้องไม่เกินวันสิ้นสุด'); return; }
 
   // กรองตามช่วง check-in [from, to] — รวมทั้งหมด แล้วแยก Agoda ไว้ด้านล่าง (คนละราคากัน)
-  const inRange = Object.values(bookings)
+  const inRange = Object.values(bookings).filter(b=>!['web_hold','slip_review','cancelled'].includes(b.status) && (b.source!=='web'||b.status==='confirmed'))
     .filter(b => b.checkin >= from && b.checkin <= to);
 
   if (!inRange.length) {
@@ -3346,14 +3407,14 @@ window.exportExcel = function() {
 
   const toRow = (b) => {
     const ciDate = isoToDate(b.checkin);
-    const dateTH = `${ciDate.getDate()}/${ciDate.getMonth()+1}/${String(ciDate.getFullYear()+543).slice(-2)}`;
+    const dateTH = `${ciDate.getUTCDate()}/${ciDate.getUTCMonth()+1}/${String(ciDate.getUTCFullYear()+543).slice(-2)}`;
     const rm     = ROOM_MAP[b.room] || {};
     const ag     = isAgodaBooking(b);
-    const s      = calcStay(rm.type, b.checkin, b.checkout);
-    const nights = Number(b.nights) || s.nights;
-    const wkdy   = (b.weekdayNights != null) ? b.weekdayNights : s.weekdayNights;
-    const wknd   = (b.peakNights != null) ? b.peakNights : s.peakNights;
-    const extrabedTotal = (Number(b.extrabed) || 0) * nights;
+    const charges=b.nightly?Object.values(b.nightly):stayDays(b.checkin,b.checkout,holidays);
+    const nights=charges.length;
+    const wknd=b.nightly?charges.filter(x=>x.peak).length:(b.peakNights??charges.filter(x=>x.peak).length);
+    const wkdy=nights-wknd;
+    const extrabedTotal=extraTotal({...b,nights});
     const roomTotal = b.roomTotal != null ? Number(b.roomTotal) :
       b.totalPrice != null ? Number(b.totalPrice) + Number(b.discount || 0) - extrabedTotal : null;
     const total  = b.totalPrice != null ? Number(b.totalPrice) : roomTotal == null ? null : Math.max(0, roomTotal + extrabedTotal - Number(b.discount || 0));
@@ -3396,6 +3457,11 @@ window.exportExcel = function() {
 
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Bookings');
+  const nightlyRows=normal.flatMap(b=>Object.entries(b.nightly??{}).map(([date,n])=>({
+    'วันที่':date,'เลขห้อง':b.room,'คืนวันหยุด':n.peak?'ใช่':'ไม่','ค่าห้อง':n.rate,'ที่นอนเสริม':n.extra,
+    'รวมก่อนส่วนลด':Math.round((n.rate+n.extra)*100)/100
+  })));
+  if(nightlyRows.length) XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(nightlyRows),'Nightly');
   XLSX.writeFile(wb, `booking_${from}_${to}.xlsx`);
   closeExportModal();
   showToast(T('✅ Export {0} รายการ (Agoda {1})', normal.length + agoda.length, agoda.length));
@@ -3418,9 +3484,9 @@ window.showToast = function(msg) {
 // INIT
 // ──────────────────────────────────────────────
 (function init() {
-  const now = new Date();
-  currentYear = now.getFullYear();
-  currentMonth = now.getMonth();
+  const now = isoToDate(bangkokDay());
+  currentYear = now.getUTCFullYear();
+  currentMonth = now.getUTCMonth();
 
   const cfg = loadConfig();
   if (localDemo || (cfg && cfg.apiKey && cfg.databaseURL)) {

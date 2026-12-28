@@ -1,5 +1,5 @@
 import {monthlyReport,ROOMS} from './report.js';
-import {prepareMonth} from './report-validation.js';
+import {prepareMonth,chargeShare} from './report-validation.js';
 
 export function bangkokDate(now=new Date()) {
   return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
@@ -17,7 +17,7 @@ export function dailyInventory(month,data) {
   const {start,end,stays,closedKeys,validation}=prepareMonth(month,data);
   const invalid=validation.errors.some(e=>['invalid-date','invalid-date-order','missing-date','unknown-room','missing-room'].includes(e.code));
   const days=Array.from({length:end-start},(_,i)=>({
-    date:iso(start+i),available:ROOMS.length,arrivals:0,sold:0,agoda:0,conflict:invalid
+    date:iso(start+i),available:ROOMS.length,arrivals:0,sold:0,agoda:0,net:0,extras:0,conflict:invalid
   }));
   for (const key of closedKeys) days[Number(key.split('/')[1])-start].available--;
   const occupied=new Set();
@@ -29,9 +29,14 @@ export function dailyInventory(month,data) {
       occupied.add(key);
       day.sold++;
       if(s.agoda) day.agoda++;
+      else if(s.price){
+        const share=chargeShare({...s,first:n,last:n+1});
+        day.net+=share.net;
+        day.extras+=share.extra;
+      }
     }
   }
-  return days.map(d=>({...d,occupancy:d.conflict||!d.available ? null : 100*d.sold/d.available}));
+  return days.map(d=>({...d,net:d.net/100,extras:d.extras/100,occupancy:d.conflict||!d.available ? null : 100*d.sold/d.available}));
 }
 
 // Rolling, cumulative windows include tonight, even if a different report month is selected.

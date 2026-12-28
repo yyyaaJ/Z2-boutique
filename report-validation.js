@@ -61,6 +61,22 @@ function interval(row, fields, month, start, end) {
   return {unassigned:!hints.length,problem:{code,fields:bad}};
 }
 
+// Cumulative rounding keeps split months and payment methods in agreement.
+export function chargeShare({price,from,to,first,last}) {
+  const start=first-from,end=last-from;
+  const {base,discount,rates,extras,extra}=price;
+  const share=amount=>{
+    const at=i=>Math.round(amount*(rates?rates[i]:i)/(rates?base:to-from));
+    return at(end)-at(start);
+  };
+  const reduction=share(discount);
+  return {
+    net:rates?rates[end]-rates[start]-reduction:share(base-discount),
+    extra:extras?extras[end]-extras[start]:extra*(end-start),
+    discount:reduction,vat:share(Math.round(base*7/107))
+  };
+}
+
 function directPrice(b,nights,flag) {
   const extra=cents(b.extrabed ?? 0), discount=cents(b.discount ?? 0);
   const paid=cents(b.totalPrice);
@@ -69,6 +85,25 @@ function directPrice(b,nights,flag) {
   if (invalid.length) {
     flag('invalid-direct-amount',invalid);
     return null;
+  }
+  if (b.nightly!=null) {
+    const entries=Object.entries(b.nightly).sort(([a],[b])=>a.localeCompare(b));
+    const from=day(b.checkin),rates=[0],extras=[0];
+    for(const [i,[date,charge]] of entries.entries()) {
+      const rate=cents(charge?.rate),amount=cents(charge?.extra);
+      if(day(date)!==from+i || rate==null || amount==null || typeof charge?.peak!=='boolean') {
+        flag('invalid-direct-amount',['nightly']);
+        return null;
+      }
+      rates.push(rates[i]+rate);
+      extras.push(extras[i]+amount);
+    }
+    if(entries.length!==nights || !rates.at(-1) || (base!=null && base!==rates.at(-1)) ||
+       discount>rates.at(-1) || (paid!=null && paid!==rates.at(-1)+extras.at(-1)-discount)) {
+      flag('inconsistent-direct-price',['nightly','roomTotal','totalPrice','discount']);
+      return null;
+    }
+    return {base:rates.at(-1),discount,rates,extras};
   }
   if (base == null && paid != null) base=paid+discount-extra*nights;
   if (base == null || base === 0) {
@@ -178,7 +213,8 @@ export function prepareMonth(month,{bookings,expenses,roomClosures,monthlyAgoda,
     const closure=source === 'roomClosures';
     const dateFields=closure ? ['from','to'] : ['checkin','checkout'];
     for (const [id,row] of rows(records)) {
-      if (!closure && row.status === 'cancelled') continue;
+      if (!closure && (['cancelled','web_hold','slip_review'].includes(row.status) ||
+        (row.source==='web' && row.status!=='confirmed'))) continue;
       const span=interval(row,dateFields,month,start,end);
       if (!closure && row.status === 'pending_review') {
         const change=row.pendingChange && interval(row.pendingChange,dateFields,month,start,end);

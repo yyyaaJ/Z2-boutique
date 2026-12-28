@@ -1,5 +1,5 @@
 import {monthlyReport} from './report.js';
-import {prepareMonth} from './report-validation.js';
+import {prepareMonth,chargeShare} from './report-validation.js';
 import {dailyInventory} from './dashboard-data.js';
 
 export function closingData(month,data) {
@@ -9,9 +9,8 @@ export function closingData(month,data) {
   const cents={cash:0,transfer:0,card:0,other:0};
   for(const s of prepareMonth(month,data).stays){
     if(s.agoda)continue;
-    const {base,discount,extra}=s.price;
-    const through=d=>Math.round((base-discount)*(d-s.from)/(s.to-s.from));
-    cents[data.bookingFinance[s.id].paymentMethod]+=through(s.last)-through(s.first)+extra*(s.last-s.first);
+    const share=chargeShare(s);
+    cents[data.bookingFinance[s.id].paymentMethod]+=share.net+share.extra;
   }
   const methods=Object.fromEntries(Object.entries(cents).map(([k,n])=>[k,n/100]));
   const costs=Object.entries(data.expenses??{}).filter(([,e])=>e?.date?.startsWith?.(month+'-'))

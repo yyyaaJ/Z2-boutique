@@ -1,0 +1,99 @@
+#ownerOpen[hidden],#ownerPanel [hidden]{display:none!important}
+#ownerOpen{color:#006c61;background:#e0f4ef;border:1px solid #b8dfd8;font-weight:700}
+#ownerPanel{--op:#006c61;--ink:#162f3d;--light:#e0efe9;--line:#dce5e7;--sub:#57707c;color:var(--ink);background:white;border:none;border-radius:20px;margin:auto;width:min(1000px,95vw);max-width:none;max-height:none;box-shadow:0 24px 90px #09233140;font:15px/1.5 Sarabun,sans-serif}
+#ownerPanel::backdrop{background:#0c213365;backdrop-filter:blur(3px)}
+#ownerPanel .op-shell{height:min(750px,93dvh);display:grid;grid-template-columns:218px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+#ownerPanel header{grid-column:1/-1;display:flex;align-items:center;padding:18px 25px;gap:14px;border-bottom:1px solid var(--line)}
+#ownerPanel .op-mark{display:grid;place-items:center;width:46px;height:46px;background:var(--op);color:white;border-radius:14px 14px 14px 3px;font-size:22px;font-weight:700;letter-spacing:-1px}
+#ownerPanel small{font-weight:500;color:var(--sub);font-size:13px}
+#ownerPanel h2{font-size:21px;line-height:1.3}
+#ownerPanel button,#ownerPanel .op-upload{cursor:pointer;font:600 15px Sarabun,sans-serif;color:var(--ink);background:white;border:1px solid var(--line);padding:9px 16px;border-radius:9px;line-height:1.4;transition:background-color .12s}
+#ownerPanel svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#ownerPanel header button{margin-left:auto;border:0;padding:9px;display:flex}
+#ownerPanel button:hover:not(:disabled){background:#edf4f4}
+#ownerPanel :focus-visible{outline:3px solid #69baa8;outline-offset:2px}
+#ownerPanel nav{background:#f4f8f8;display:flex;flex-direction:column;padding:22px 13px;gap:5px;border-right:1px solid var(--line)}
+#ownerPanel nav button{display:flex;align-items:center;gap:12px;text-align:left;padding:13px 16px;border:0;background:transparent;white-space:nowrap;color:#43606c}
+#ownerPanel nav button[aria-current=page]{background:#d9efe9;color:#005d52}
+#ownerPanel nav .op-short{display:none}
+#ownerPanel form{min-height:0;display:flex;flex-direction:column;min-width:0}
+#ownerPanel main{flex:1;overflow:auto;padding:24px 32px;overscroll-behavior:contain}
+#ownerPanel h3{font-size:23px;line-height:1.4}
+#ownerPanel p{font-size:14px;color:var(--sub);margin:4px 0 20px}
+#ownerPanel main label{display:block;font-weight:600;margin:14px 0 0}
+#ownerPanel input,#ownerPanel select,#ownerPanel textarea{background:#fff;color:var(--ink);display:block;width:100%;font:400 16px/1.5 Sarabun,sans-serif;min-width:0;min-height:42px;border-radius:8px;border:1px solid #c6d4d9;padding:8px 11px;margin-top:5px}
+#ownerPanel textarea{resize:vertical}
+#ownerPanel .op-rate-head,#ownerPanel .op-rates>div{display:grid;grid-template-columns:minmax(0,1.55fr) 1fr 1fr;gap:20px;align-items:center;border-bottom:1px solid #e7eeee;padding:9px 12px}
+#ownerPanel .op-rates .op-rate-head{font-size:14px;color:#42606c;font-weight:600;border-radius:9px 9px 0 0;background:#eff5f5;position:sticky;top:-24px;z-index:1}
+#ownerPanel .op-rate-head span:not(:first-child){text-align:right;padding-right:12px}
+#ownerPanel .op-rates strong{font-weight:600;line-height:1.25}
+#ownerPanel .op-rates small{display:block;margin-top:3px}
+#ownerPanel .op-rates input{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;appearance:textfield}
+#ownerPanel input::-webkit-inner-spin-button{appearance:none}
+#ownerPanel .op-tools,#ownerPanel .op-selects{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#ownerPanel .op-tools strong{margin-right:auto;color:var(--op)}
+#ownerPanel .op-zone{margin-top:14px}
+#ownerPanel .op-zone small{display:block;margin-bottom:5px}
+#ownerPanel .op-zone div{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+#ownerPanel .op-zone button{padding:9px 0;font:500 14px 'IBM Plex Mono',monospace;background:#f1f3f5;color:#68747c}
+#ownerPanel .op-zone button[aria-pressed=true]{background:#ddf4eb;color:#065d4e;border-color:#84ccb4}
+#ownerPanel .op-zone button[aria-pressed=true]:hover{background:#b9e8da}
+#ownerPanel .op-zone button.op-blocked{position:relative;border-style:dashed}
+#ownerPanel .op-zone button.op-blocked::after{content:'×';position:absolute;right:2px;top:0;color:#9c3419;font:bold 13px/1 sans-serif}
+#ownerPanel .op-help{font-size:13px;line-height:1.6;color:#47626b;margin:12px 0}
+#ownerPanel .op-period{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:#eff5f5;border-radius:12px;margin:0 0 14px}
+#ownerPanel .op-period button{padding:9px 2px;border:none;background:transparent;color:#36565b}
+#ownerPanel .op-period button[aria-pressed=true]{background:var(--op);color:white}
+#ownerPanel .op-dates{display:flex;gap:8px;flex-wrap:wrap}
+#ownerPanel .op-dates label{margin:0;flex:1 1 145px;min-width:0;font-size:14px}
+#ownerPanel .op-dates label:last-child{flex-basis:216px}
+#ownerPanel .op-dates input{box-sizing:border-box;max-width:100%;padding:7px}
+#ownerPanel .op-saved{margin:10px 0 14px;padding:10px 14px;background:#f2f7f7;border-radius:10px;color:#164f49}
+#ownerPanel .op-saved summary{cursor:pointer;font-weight:600}
+#ownerPanel .op-saved p{margin:8px 0 0;overflow-wrap:anywhere}
+#ownerPanel .op-saved[open]{max-height:185px;overflow:auto}
+@media(max-width:520px){
+  #ownerPanel .op-dates label{flex-basis:100%}
+  #ownerPanel .op-dates input{appearance:none}
+  #ownerPanel .op-dates input::-webkit-date-and-time-value{text-align:left}
+}
+#ownerPanel .op-selects label{margin:0;flex:1;min-width:130px}
+#ownerPanel label.op-toggle{display:flex;align-items:center;gap:9px}
+#ownerPanel .op-toggle input{width:21px;min-height:21px;margin:0;accent-color:var(--op)}
+#ownerPanel main .op-upload{display:flex;color:var(--op);gap:9px;position:relative;align-items:center;justify-content:center;padding:18px;border:1px dashed #71ac9d;background:#f0faf6}
+#ownerPanel .op-upload input{position:absolute;inset:0;opacity:0;height:100%;margin:0;cursor:pointer}
+#ownerPanel .op-upload:focus-within{outline:3px solid #69baa8}
+#ownerPanel .op-info{margin:11px 0}
+#ownerPanel .op-empty{text-align:center;margin:30px auto}
+#ownerPanel .op-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr));gap:14px;margin-top:16px}
+#ownerPanel figure{border-radius:12px;border:1px solid var(--line);overflow:hidden}
+#ownerPanel figure img{display:block;width:100%;aspect-ratio:1.65;max-height:300px;object-fit:cover;background:#eff5f5}
+#ownerPanel figcaption{display:flex;gap:4px;padding:9px}
+#ownerPanel figcaption button{padding:7px 10px;font-size:14px}
+#ownerPanel button:disabled{cursor:default;opacity:.45}
+#ownerPanel button.op-current{background:#dcf5ed;color:var(--op);border-color:transparent;opacity:1}
+#ownerPanel .op-delete{color:#ad3a37;margin-left:auto}
+#ownerPanel footer{padding:15px 32px;border-top:1px solid var(--line);display:flex;gap:9px;align-items:center}
+#ownerPanel output{flex:1;color:var(--op);font-size:14px;font-weight:600}
+#ownerPanel .op-error{color:#a63025}
+#ownerPanel .op-primary{color:white;background:var(--op);border-color:transparent;padding-inline:24px}
+#ownerPanel .op-primary:hover:not(:disabled){background:#07564e}
+@media(max-width:800px){
+  #ownerPanel{width:100vw;border-radius:0}
+  #ownerPanel .op-shell{height:100dvh;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+  #ownerPanel header{padding:12px 16px}
+  #ownerPanel nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:6px;gap:2px;border:0}
+  #ownerPanel nav button{justify-content:center;padding:9px 0;gap:4px;font-size:clamp(12px,3.6vw,15px)}
+  #ownerPanel nav svg{width:16px;height:16px;flex-shrink:0}
+  #ownerPanel nav span{display:none}
+  #ownerPanel nav .op-short{display:block}
+  #ownerPanel main{padding:17px 15px}
+  #ownerPanel .op-rates>div{gap:6px;padding:9px 0;grid-template-columns:minmax(0,1.3fr) 1fr 1fr}
+  #ownerPanel .op-rates strong{font-size:14px}
+  #ownerPanel .op-rates .op-rate-head{top:-17px;padding-left:5px}
+  #ownerPanel .op-rate-head span:not(:first-child){padding-right:7px}
+  #ownerPanel .op-zone div{grid-template-columns:repeat(5,1fr)}
+  #ownerPanel footer{padding:12px 14px calc(12px + env(safe-area-inset-bottom));flex-wrap:wrap}
+  #ownerPanel footer button{padding:8px 12px}
+  #ownerPanel .op-tools strong{width:100%}
+}

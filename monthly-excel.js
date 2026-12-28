@@ -34,8 +34,8 @@ export function monthlyWorkbook(XLSX,s) {
     ['ธนาคาร · '+s.bankBasis,s.bank,c.bank,c.bank-s.bank],['Agoda · '+(a.basis??'ไม่มีการจอง'),s.agoda,c.agoda,c.agoda-s.agoda],
     ['Agoda สุทธิ',a.netRevenue],['เงินสด',s.methods.cash],['เงินโอน',s.methods.transfer],['บัตร',s.methods.card],['อื่น ๆ',s.methods.other]
   ],[40,21,21,21],[1,2,3]);
-  sheet('Daily',['คืนวันที่','เปิดขาย','เข้าพัก','จองตรง','Agoda','เช็กอิน','อัตราเข้าพัก (%)'],
-    s.days.map(d=>[d.date,d.available,d.sold,d.sold-d.agoda,d.agoda,d.arrivals,d.occupancy]),[17,14,14,14,14,14,22],[6]);
+  sheet('Daily',['คืนวันที่','เปิดขาย','เข้าพัก','จองตรง','Agoda','เช็กอิน','อัตราเข้าพัก (%)','ค่าห้องจองตรงหลังส่วนลด','ที่นอนเสริม'],
+    s.days.map(d=>[d.date,d.available,d.sold,d.sold-d.agoda,d.agoda,d.arrivals,d.occupancy,d.net??null,d.extras??null]),[17,14,14,14,14,14,22,26,19],[6,7,8]);
   sheet('Expenses',['วันที่','หมวดหมู่','ประเภท','ก่อน VAT','VAT','รวม (บาท)'],
     (s.costs??[]).map(e=>[e.date,e.category,e.costType,e.amountBeforeVat,e.vat,Math.round((e.amountBeforeVat+e.vat)*100)/100]),[17,34,16,18,18,18],[3,4,5]);
   return book;
