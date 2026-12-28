@@ -2757,10 +2757,18 @@ window.cellClick = function(e, roomNum, iso) {
 // ──────────────────────────────────────────────
 // MODAL — ADD
 // ──────────────────────────────────────────────
-function populateBookingContact(booking = {}) {
+// Read the ID consistently in search and edit. Worker keys can include a room suffix.
+function getAgodaBookingId(booking, key = '') {
+  const explicit = String(booking.externalBookingId ?? '').trim();
+  if (explicit) return explicit;
+  if (booking.source !== 'agoda_email' && !isAgodaBooking(booking)) return '';
+  return key.match(/^agoda_(\d+)(?:_\d+)?$/)?.[1] || '';
+}
+
+function populateBookingContact(booking = {}, key = '') {
   const id = document.getElementById('f_agoda_id');
   const phone = document.getElementById('f_phone');
-  id.value = String(booking.externalBookingId ?? '').trim();
+  id.value = getAgodaBookingId(booking, key);
   id.style.display = id.value ? 'block' : 'none';
   phone.placeholder = id.value ? 'เบอร์โทรศัพท์' : 'เบอร์โทรศัพท์/Booking ID';
   phone.value = booking.phone ?? '';
@@ -2825,7 +2833,7 @@ window.openEditModal = function(e, id) {
   document.getElementById('f_checkin').value = b.checkin;
   document.getElementById('f_checkout').value = b.checkout;
   document.getElementById('f_name').value = b.name || '';
-  populateBookingContact(b);
+  populateBookingContact(b, id);
   document.getElementById('f_guests').value = b.guests || 1;
   document.getElementById('f_note').value = b.note || '';
 
@@ -3207,8 +3215,8 @@ function runSearch(q, reviewOnly = false) {
 
   const results = Object.entries(bookings).filter(([id, b]) => {
     if (reviewOnly) return b.status === 'pending_review';
-    return String(b.externalBookingId || '').includes(q) || (b.name||'').toLowerCase().includes(q)
-      || (b.phone||'').includes(q)
+    return getAgodaBookingId(b, id).toLowerCase().includes(q) || (b.name||'').toLowerCase().includes(q)
+      || String(b.phone ?? '').includes(q)
       || String(b.room||'').includes(q)
       || (b.note||'').toLowerCase().includes(q);
   }).sort((a, b) => {
@@ -3224,7 +3232,7 @@ function runSearch(q, reviewOnly = false) {
     ? '<p style="color:var(--text3);font-size:13px">ไม่พบผลการค้นหา</p>'
     : results.map(([id,b]) => {
       const requested = b.pendingChange || b;
-      const bookingId = String(b.externalBookingId ?? '').trim();
+      const bookingId = getAgodaBookingId(b, id);
       const phone = String(b.phone ?? '').trim();
       const contact = phone && phone !== bookingId ? ' | 📞 ' + escapeHtml(phone) : '';
       const source = bookingId ? ' | Agoda Booking ID: ' + escapeHtml(bookingId)
