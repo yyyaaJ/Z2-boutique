@@ -783,12 +783,19 @@
   #roomMove h2 { font-size: 18px; }
   #moveStay { margin: 10px 0 16px; padding: 10px; background: var(--surface); border-radius: 8px; }
   #moveDates, #moveHint { color: var(--text2); font-size: 13px; }
-  #moveChoices { display: grid; grid-template-columns: repeat(auto-fit,minmax(60px,1fr)); gap: 6px; margin: 8px 0; }
-  #moveChoices button { min-height: 42px; font: 600 16px 'IBM Plex Mono', monospace; }
-  #moveChoices [aria-pressed="true"] { background: #214fb5; border-color: #214fb5; color: white; }
+  .room-choices:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fit,minmax(60px,1fr)); gap: 6px; margin: 8px 0; }
+  .room-choices button { min-height: 42px; font: 600 16px 'IBM Plex Mono', monospace; }
+  .room-choices [aria-pressed="true"] { background: #214fb5; border-color: #214fb5; color: white; }
   #moveMessage { margin-top: 8px; color: #a12b13; }
   #roomMove button:disabled { opacity: .55; cursor: default; }
   #moveConfirm { background: #214fb5; }
+  #swapSection { margin: 14px 0; }
+  #swapChoices button { color: #834411; background: #fff6e6; border-color: #e8bd73; }
+  #swapChoices [aria-pressed="true"] { color: white; background: #924619; }
+  #swapDetails { padding: 10px; border-radius: 8px; margin-bottom: 8px; background: #fff6e6; }
+  #swapSecond { margin-top: 6px; font-weight: 600; }
+  #swapDates { font-size: 13px; }
+  #swapWarning { color: #99270d; margin-top: 6px; font-weight: 600; }
 
   /* color swatches */
   .color-row {
@@ -1079,7 +1086,7 @@
   <div class="modal">
     <div class="modal-title">
       <span id="modalTitle">เพิ่มการจอง</span>
-      <button class="nav-btn" id="btnMoveRoom" aria-haspopup="dialog" aria-controls="roomMove" hidden>⇄ ย้ายห้อง</button>
+      <button class="nav-btn" id="btnMoveRoom" aria-haspopup="dialog" aria-controls="roomMove" hidden>⇄ ย้าย / สลับห้อง</button>
       <button class="modal-close" onclick="closeModal()">✕</button>
     </div>
 
@@ -1184,14 +1191,24 @@
 
 <!-- Export Modal -->
 <dialog id="roomMove" aria-labelledby="moveTitle" aria-describedby="moveStay">
-  <h2 id="moveTitle">ย้ายห้อง</h2>
+  <h2 id="moveTitle">ย้าย / สลับห้อง</h2>
   <div id="moveStay">
     <strong id="moveFrom"></strong>
     <div id="moveGuest"></div>
     <div id="moveDates"></div>
   </div>
   <strong id="moveLabel">ห้องประเภทเดียวกันที่ว่างตลอดการเข้าพัก</strong>
-  <div id="moveChoices" role="group" aria-labelledby="moveLabel"></div>
+  <div id="moveChoices" class="room-choices" role="group" aria-labelledby="moveLabel"></div>
+  <section id="swapSection" hidden>
+    <strong id="swapLabel">สลับกับห้องที่จองแล้ว</strong>
+    <div id="swapChoices" class="room-choices" role="group" aria-labelledby="swapLabel"></div>
+    <div id="swapDetails" hidden aria-live="polite">
+      <div id="swapFirst"></div>
+      <div id="swapSecond"></div>
+      <div id="swapDates"></div>
+      <div id="swapWarning" hidden>อาจมีผู้เข้าพักแล้ว ตรวจสอบทั้งสองห้องก่อนสลับ</div>
+    </div>
+  </section>
   <div id="moveHint">ตรวจสอบว่าห้องใหม่ทำความสะอาดแล้วก่อนยืนยัน</div>
   <div id="moveMessage" role="status"></div>
   <div class="form-actions">
@@ -1481,7 +1498,15 @@ const MY = {
   'เพิ่มการจอง': 'ကြိုတင်မှာယူမှု ထည့်ရန်',
   'แก้ไขการจอง': 'ကြိုတင်မှာယူမှု ပြင်ရန်',
   'ย้ายห้อง': 'အခန်းပြောင်းရန်',
-  '⇄ ย้ายห้อง': '⇄ အခန်းပြောင်းရန်',
+  '⇄ ย้าย / สลับห้อง': '⇄ အခန်းပြောင်း / လဲရန်',
+  'ย้าย / สลับห้อง': 'အခန်းပြောင်း / လဲရန်',
+  'สลับกับห้องที่จองแล้ว': 'ကြိုတင်မှာထားသော အခန်းနှင့် လဲရန်',
+  'ยืนยันสลับห้อง': 'အခန်းလဲရန် အတည်ပြုပါ',
+  'อาจมีผู้เข้าพักแล้ว ตรวจสอบทั้งสองห้องก่อนสลับ': 'ဧည့်သည် ရောက်နေပြီး ဖြစ်နိုင်သည်။ အခန်းနှစ်ခန်းလုံးကို အရင်စစ်ဆေးပါ',
+  'ข้อมูลเปลี่ยนแล้ว กรุณาเลือกห้องใหม่': 'အချက်အလက် ပြောင်းလဲသွားပါပြီ။ အခန်းပြန်ရွေးပါ',
+  'ไม่มีห้องประเภทเดียวกันที่ย้ายหรือสลับได้': 'ပြောင်းရန် သို့မဟုတ် လဲရန် အမျိုးအစားတူ အခန်းမရှိပါ',
+  'กำลังสลับห้อง…': 'အခန်းလဲနေသည်…',
+  'สลับห้องแล้ว': 'အခန်းလဲပြီးပါပြီ',
   'ห้องประเภทเดียวกันที่ว่างตลอดการเข้าพัก': 'တည်းခိုချိန်တစ်လျှောက် လွတ်နေသော အမျိုးအစားတူအခန်းများ',
   'ตรวจสอบว่าห้องใหม่ทำความสะอาดแล้วก่อนยืนยัน': 'အတည်မပြုမီ အခန်းသစ် သန့်ရှင်းပြီးကြောင်း စစ်ဆေးပါ',
   'ไม่มีห้องประเภทเดียวกันว่างตลอดการเข้าพัก': 'တည်းခိုချိန်တစ်လျှောက် လွတ်နေသော အမျိုးအစားတူအခန်း မရှိပါ',
@@ -1652,7 +1677,7 @@ function clip(s, n) {
 }
 
 // ── แปลง DOM ──
-const I18N_SKIP = 'script,style,#ownerPanel,#ownerOpen,#reviewPanel,#webPayments,#moveGuest,.booking-bar,.day-guest,.si-name,.si-detail,.hi-date';
+const I18N_SKIP = 'script,style,#ownerPanel,#ownerOpen,#reviewPanel,#webPayments,#moveGuest,#swapFirst,#swapSecond,.booking-bar,.day-guest,.si-name,.si-detail,.hi-date';
 function translateTree(root) {
   if (LANG !== 'my' || !root) return;
 
@@ -3105,6 +3130,38 @@ function availableMoveRooms(id, stay) {
     !unavailable.has(r.num) && !isClosed(r.num));
 }
 
+// A swap must free both destinations for the two *different* date ranges.
+function availableSwapRooms(id, stay) {
+  if (!canMoveRoom(stay) || isClosed(stay.room)) return [];
+  const overlaps = (a,b) => a.checkin < b.checkout && b.checkin < a.checkout;
+  const spans = new Map();
+  const add = (key,b) => {
+    if (!b?.room || ROOM_MAP[b.room]?.type !== ROOM_MAP[stay.room].type) return;
+    const room = String(b.room);
+    if (!spans.has(room)) spans.set(room, []);
+    spans.get(room).push({key,b});
+  };
+  for (const [key,b] of Object.entries(bookings)) {
+    if (key === id || b.status === 'cancelled') continue;
+    add(key,b);
+    if (b.status === 'pending_review') add(key,b.pendingChange);
+  }
+  const source = String(stay.room);
+  const result = [];
+  for (const [room,list] of spans) {
+    if (room === source || isClosed(room)) continue;
+    const conflicts = list.filter(item => overlaps(stay,item.b));
+    if (conflicts.length !== 1) continue;
+    const {key,b} = conflicts[0];
+    if (!canMoveRoom(bookings[key]) || b !== bookings[key]) continue;
+    if (spans.get(source)?.some(item => overlaps(b,item.b))) continue;
+    result.push({room,id:key,revision:b.revision ?? 0});
+  }
+  return result.sort((a,b) => a.room.localeCompare(b.room));
+}
+
+const swapChoices = document.getElementById('swapChoices');
+let swapTarget = null;
 const moveDialog = document.getElementById('roomMove');
 const moveButton = document.getElementById('btnMoveRoom');
 const moveChoices = document.getElementById('moveChoices');
@@ -3117,12 +3174,28 @@ for (const event of ['input','change']) {
   document.getElementById('modalOverlay').addEventListener(event, () => { editDirty = true; });
 }
 
-function selectMoveRoom(room) {
+function selectMoveRoom(room, swap = null) {
   moveTarget = room;
-  for (const button of moveChoices.children)
+  swapTarget = swap;
+  for (const button of moveDialog.querySelectorAll('.room-choices button')) {
     button.setAttribute('aria-pressed', String(button.value === room));
+  }
   moveConfirm.disabled = !room;
-  moveConfirm.textContent = T('ยืนยันย้ายห้อง') + (room ? ' ' + bookings[editingId].room + ' → ' + room : '');
+  const from = bookings[editingId];
+  const details = document.getElementById('swapDetails');
+  details.hidden = !swap;
+  if (swap) {
+    const other = bookings[swap.id];
+    document.getElementById('swapFirst').textContent =
+      from.room + ' → ' + room + ' · ' + bookingName(from);
+    document.getElementById('swapSecond').textContent =
+      room + ' → ' + from.room + ' · ' + bookingName(other);
+    document.getElementById('swapDates').textContent = other.checkin + ' → ' + other.checkout;
+    document.getElementById('swapWarning').hidden = ![from,other].some(b =>
+      b.color?.toLowerCase() === '#fccd3d' || b.checkin < bangkokDay());
+  }
+  moveConfirm.textContent = swap ? T('ยืนยันสลับห้อง') + ' ' + from.room + ' ⇄ ' + room
+    : T('ยืนยันย้ายห้อง') + (room ? ' ' + from.room + ' → ' + room : '');
 }
 
 function refreshMoveRooms() {
@@ -3130,19 +3203,28 @@ function refreshMoveRooms() {
   const b = bookings[editingId];
   const valid = canMoveRoom(b) && (b.revision ?? 0) === editRevision;
   const options = valid ? availableMoveRooms(editingId, b) : [];
-  const lost = moveTarget && !options.some(r => r.num === moveTarget);
-  moveChoices.replaceChildren(...options.map(r => {
+  const swaps = valid ? availableSwapRooms(editingId, b) : [];
+  // Never silently turn a move into a swap or replace the selected guest.
+  const lost = moveTarget && !(swapTarget
+    ? swaps.some(s => s.room === moveTarget && s.id === swapTarget.id && s.revision === swapTarget.revision)
+    : options.some(r => r.num === moveTarget));
+  const choice = (room, swap = null) => {
     const button = document.createElement('button');
     button.className = 'nav-btn';
-    button.value = button.textContent = r.num;
-    button.onclick = () => { moveMessage.textContent = ''; selectMoveRoom(r.num); };
+    button.value = button.textContent = room;
+    button.onclick = () => { moveMessage.textContent = ''; selectMoveRoom(room,swap); };
     return button;
-  }));
-  selectMoveRoom(lost ? '' : moveTarget);
-  document.getElementById('moveHint').hidden = !options.length;
+  };
+  moveChoices.replaceChildren(...options.map(r => choice(r.num)));
+  swapChoices.replaceChildren(...swaps.map(s => choice(s.room,s)));
+  document.getElementById('swapSection').hidden = !swaps.length;
+  document.getElementById('moveLabel').hidden = !options.length;
+  moveChoices.hidden = !options.length;
+  selectMoveRoom(lost ? '' : moveTarget, lost ? null : swapTarget);
+  document.getElementById('moveHint').hidden = !(options.length || swaps.length);
   moveMessage.textContent = !valid ? T('ข้อมูลเปลี่ยนแล้ว กรุณาเปิดรายการใหม่')
-    : !options.length ? T('ไม่มีห้องประเภทเดียวกันว่างตลอดการเข้าพัก')
-    : lost ? T('ห้องนี้ไม่ว่างแล้ว กรุณาเลือกใหม่') : '';
+    : lost ? T('ข้อมูลเปลี่ยนแล้ว กรุณาเลือกห้องใหม่')
+    : !options.length && !swaps.length ? T('ไม่มีห้องประเภทเดียวกันที่ย้ายหรือสลับได้') : '';
 }
 
 moveButton.onclick = () => {
@@ -3155,9 +3237,10 @@ moveButton.onclick = () => {
   document.getElementById('moveGuest').textContent = bookingName(b);
   document.getElementById('moveDates').textContent = b.checkin + ' → ' + b.checkout;
   moveTarget = '';
+  swapTarget = null;
   moveDialog.showModal();
   refreshMoveRooms();
-  moveChoices.firstElementChild?.focus();
+  (moveChoices.firstElementChild ?? swapChoices.firstElementChild)?.focus();
 };
 moveCancel.onclick = () => moveDialog.close();
 moveDialog.oncancel = e => { if (moveBusy) e.preventDefault(); };
@@ -3177,19 +3260,23 @@ moveConfirm.onclick = async () => {
   refreshMoveRooms();
   if (!moveTarget) return;
   const id = editingId, b = bookings[id], room = moveTarget;
-  const command = roomMoveCommand(id, b, room);
+  const swap = swapTarget;
+  const command = swap ? {action:'swapRooms',requestId:requestKey(),id,expected:editRevision,
+    otherId:swap.id,otherExpected:swap.revision} : roomMoveCommand(id,b,room);
   moveBusy = true;
   moveCancel.disabled = moveConfirm.disabled = true;
-  moveChoices.inert = true;
-  moveMessage.textContent = T('กำลังย้ายห้อง…');
+  moveChoices.inert = swapChoices.inert = true;
+  moveMessage.textContent = swap ? T('กำลังสลับห้อง…') : T('กำลังย้ายห้อง…');
   try {
     await changeReservation(command);
     moveDialog.close();
     closeModal();
-    showToast(T('ย้ายห้องแล้ว') + ' ' + b.room + ' → ' + room);
+    showToast(swap ? T('สลับห้องแล้ว') + ' ' + b.room + ' ⇄ ' + room
+      : T('ย้ายห้องแล้ว') + ' ' + b.room + ' → ' + room);
   } catch (error) {
     moveBusy = false;
     moveTarget = '';
+    swapTarget = null;
     refreshMoveRooms();
     moveMessage.textContent = ['functions/failed-precondition','functions/permission-denied',
       'functions/invalid-argument'].includes(error.code)
@@ -3197,7 +3284,7 @@ moveConfirm.onclick = async () => {
   } finally {
     moveBusy = false;
     moveCancel.disabled = false;
-    moveChoices.inert = false;
+    moveChoices.inert = swapChoices.inert = false;
   }
 };
 
