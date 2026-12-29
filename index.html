@@ -2756,6 +2756,8 @@ function renderCalendar() {
   const showRightRooms = !phoneCalendar.matches;
   const today = isoToDate(bangkokDay());
   const totalDays = daysInMonth(currentYear, currentMonth);
+  // UTC normalizes the end of December to January 1 of the next year.
+  const nextMonthStart = Date.UTC(currentYear, currentMonth + 1, 1);
   const head = document.getElementById('calHead');
   const body = document.getElementById('calBody');
   const cellW = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--cell-w')) || 42;
@@ -2819,18 +2821,15 @@ function renderCalendar() {
       let cellContent = '';
 
       roomBookings[room.num].forEach(b => {
-  const isStart = b.checkin === iso;
-  const isCarryOver = d === 1 && b.checkin < iso && b.checkout > iso;
-  if ((isStart || isCarryOver) && !renderedIds.has(b.id)) {
-    renderedIds.add(b.id);
-    // คำนวณจากวันจริงที่แสดงในเดือนนี้
-    const startISO = isCarryOver ? iso : b.checkin;
-    const lastDayISO = toISO(currentYear, currentMonth + 1, 1);
-    const endISO = b.checkout <= lastDayISO ? b.checkout : lastDayISO;
-    const ciDate = isoToDate(startISO);
-    const coDate = isoToDate(endISO);
-    const spanDays = Math.max(1, Math.round((coDate - ciDate) / 86400000));
-    const barW = spanDays * cellW - 4;
+        const isStart = b.checkin === iso;
+        const isCarryOver = d === 1 && b.checkin < iso && b.checkout > iso;
+        if ((isStart || isCarryOver) && !renderedIds.has(b.id)) {
+          renderedIds.add(b.id);
+          // Count visible nights from this cell, excluding checkout and the next month.
+          const start = Date.UTC(currentYear, currentMonth, d);
+          const end = Math.min(isoToDate(b.checkout).getTime(), nextMonthStart);
+          const spanDays = Math.max(1, (end - start) / 86400000);
+          const barW = spanDays * cellW - 4;
           const color = b.color || room.color;
           const txtColor = textColorFor(color);
           const name = escapeHtml(clip(bookingName(b), 14));
